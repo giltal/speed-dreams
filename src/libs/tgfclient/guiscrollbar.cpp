@@ -90,6 +90,16 @@ gfuiScrollMinus(void *idv)
     gfuiScrollBarMinus(gfuiGetObject(GfuiScreen, object->id));
 }
 
+// One of a scroll bar's arrow buttons? (A pad skips them: up / down scroll
+// a highlighted list.)
+bool
+gfuiIsScrollBarArrow(const tGfuiObject *obj)
+{
+    return obj->widget == GFUI_GRBUTTON
+	&& (obj->u.grbutton.onPush == gfuiScrollPlus
+	    || obj->u.grbutton.onPush == gfuiScrollMinus);
+}
+
 /** Create a new scroll bar.
     @ingroup	gui
     @param	scr	Screen where to create the scroll bar

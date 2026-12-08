@@ -376,6 +376,9 @@ extern void gfuiScreenShotRequest(const char *filename);
 #define GFUI_PAD_PRESS 0
 #define GFUI_PAD_LEFT  1
 #define GFUI_PAD_RIGHT 2
+#define GFUI_PAD_UP    3
+#define GFUI_PAD_DOWN  4
+extern bool gfuiIsScrollBarArrow(const tGfuiObject *obj);
 extern bool gfuiPadAction(int action);
 extern void gfuiMouseWheelAction(int x, int y, unsigned int direction);
 extern void gfuiSelectNext(void *);

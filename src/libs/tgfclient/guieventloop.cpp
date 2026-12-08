@@ -267,7 +267,9 @@ void GfuiEventLoop::operator()()
 					// selector or leave a list. Otherwise the key as usual.
 					const int padAction = bit == GFCTRL_MENU_OK ? GFUI_PAD_PRESS
 						: bit == GFCTRL_MENU_LEFT ? GFUI_PAD_LEFT
-						: bit == GFCTRL_MENU_RIGHT ? GFUI_PAD_RIGHT : -1;
+						: bit == GFCTRL_MENU_RIGHT ? GFUI_PAD_RIGHT
+						: bit == GFCTRL_MENU_UP ? GFUI_PAD_UP
+						: bit == GFCTRL_MENU_DOWN ? GFUI_PAD_DOWN : -1;
 					if (padAction < 0 || !gfuiPadAction(padAction))
 					{
 						injectKeyboardEvent(padKeys[k].key, 0, 0, 0);
