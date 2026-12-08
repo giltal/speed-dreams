@@ -256,6 +256,10 @@ JoyCalAutomaton(void)
 }
 
 
+// Buttons held when the screen opened (a pad's A, which opened it): their
+// release is not a calibration step.
+static unsigned char HeldAtStart[GFCTRL_JOY_NUMBER * GFCTRL_JOY_MAX_BUTTONS];
+
 static void
 Idle2(void)
 {
@@ -263,6 +267,10 @@ Idle2(void)
    /* Check for activity on Joystick buttons */
    GfctrlJoyGetCurrentStates(&joyInfo);
    for (index = 0; index < GFCTRL_JOY_NUMBER * GFCTRL_JOY_MAX_BUTTONS; index++) {
+      if (HeldAtStart[index] && !joyInfo.levelup[index]) {
+         HeldAtStart[index] = 0;
+         continue;
+      }
       if (joyInfo.edgedn[index]) {
          /* Check whether to ignore */
          if(Cmd[CalState + CmdOffset].butIgnore == index)
@@ -287,6 +295,8 @@ onActivate(void * /* dummy */)
 
     //joyInfo = GfctrlJoyCreate();
     GfctrlJoyGetCurrentStates(&joyInfo);
+    for (i = 0; i < GFCTRL_JOY_NUMBER * GFCTRL_JOY_MAX_BUTTONS; i++)
+        HeldAtStart[i] = joyInfo.levelup[i] ? 1 : 0;
 
     CalState = 0;
     AtobAxis = GFCTRL_JOY_NUMBER * GFCTRL_JOY_MAX_AXES;

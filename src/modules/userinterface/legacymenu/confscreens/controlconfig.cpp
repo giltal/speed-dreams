@@ -400,6 +400,16 @@ IdleWaitForInput(void)
 
     /* Check for a Joystick button pressed */
     GfctrlJoyGetCurrentStates(&joyInfo);
+
+    /* A button held when the wait began (a pad's A, which pressed this
+       control) is not the answer: ignore it until it is released. */
+    for (i = 0; i < GFCTRL_JOY_NUMBER * GFCTRL_JOY_MAX_BUTTONS; i++) {
+        if (!joyInfo.levelup[i])
+            joyCenter.levelup[i] = 0;
+        else if (joyCenter.levelup[i])
+            joyInfo.levelup[i] = 0;
+    }
+
     for (index = 0; index < GFCTRL_JOY_NUMBER; index++) {
 
         /* check for joystick movement as well */
