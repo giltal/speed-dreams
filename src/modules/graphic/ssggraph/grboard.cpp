@@ -1967,6 +1967,7 @@ void cGrBoard::refreshBoard(tSituation *s, const cGrFrameInfo* frameInfo,
             grDispDeltaBoard(s);
     }
 
+    trackMap->setCenterX(centerAnchor);
     trackMap->display(currCar, s, 0, 0, rightAnchor, TOP_ANCHOR);
 }
 

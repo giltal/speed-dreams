@@ -79,7 +79,8 @@ GLfloat cGrTrackMap::behindCarColor[4];
 cGrTrackMap::cGrTrackMap()
 {
 	// Hardcoded initial view mode, available per instance.
-	viewmode = TRACK_MAP_NORMAL_WITH_OPPONENTS;
+	viewmode = getDefaultViewMode();
+	center_x = -1;
 
 	// For all views we need the same track texture, so create it just once.
 	if (isinitalized)
@@ -632,11 +633,29 @@ void cGrTrackMap::drawTrackPanningAligned(
 	tSituation *s
 )
 {
+	// Rally-style: what is coming, to brake and turn in on time. At the top
+	// centre of the screen (not in a corner, out of sight), 500 m across
+	// (the whole track if smaller), heading up, the car a quarter up from
+	// the bottom: 375 m of road ahead, 125 m behind.
+	static const float size = 90.0;   // board units (the board is 600 high)
+	static const float carAt = 0.25;  // the car's height in the map
 	float tracksize = MAX(track_width, track_height);
-	float radius = MIN(500.0, tracksize/2.0);
+	float radius = MIN(250.0, tracksize/2.0);
 
-	float x = Winx + Winw + map_x - map_size;
-	float y = Winy + Winh + map_y - map_size;
+	float x = (center_x >= 0 ? center_x : Winx + Winw/2) - size/2.0;
+	float y = Winy + Winh - 85 - size; // below the race messages
+
+	// A dark backing, so the track stands out from the sky and the road.
+	glDisable(GL_TEXTURE_2D);
+	glColor4f(0.0, 0.0, 0.0, 0.35);
+	glBegin(GL_QUADS);
+	glVertex2f(x, y);
+	glVertex2f(x + size, y);
+	glVertex2f(x + size, y + size);
+	glVertex2f(x, y + size);
+	glEnd();
+	glEnable(GL_TEXTURE_2D);
+
 	glMatrixMode(GL_TEXTURE);
 	glPushMatrix();
 
@@ -648,13 +667,13 @@ void cGrTrackMap::drawTrackPanningAligned(
 	glRotatef(currentCar->_yaw*360.0/(2.0*PI) - 90.0, 0.0, 0.0, 1.0);
 	float factor = (2.0*radius)/tracksize;
 	glScalef(factor, factor, 1.0);
-	glTranslatef(-0.5, -0.5, 0.0);
+	glTranslatef(-0.5, -carAt, 0.0);
 
 	glBegin(GL_QUADS);
     glTexCoord2f(0.0, 0.0); glVertex2f(x, y);
-    glTexCoord2f(1.0, 0.0); glVertex2f(x + map_size, y);
-    glTexCoord2f(1.0, 1.0); glVertex2f(x + map_size, y + map_size);
-    glTexCoord2f(0.0, 1.0); glVertex2f(x, y + map_size);
+    glTexCoord2f(1.0, 0.0); glVertex2f(x + size, y);
+    glTexCoord2f(1.0, 1.0); glVertex2f(x + size, y + size);
+    glTexCoord2f(0.0, 1.0); glVertex2f(x, y + size);
 	glEnd();
 
 	glPopMatrix();
@@ -672,17 +691,18 @@ void cGrTrackMap::drawTrackPanningAligned(
 				} else {
 					glColor4fv(aheadCarColor);
 				}
-				float xc = (s->cars[i]->_pos_X - currentCar->_pos_X)/(radius*2.0)*map_size;
-				float yc = (s->cars[i]->_pos_Y - currentCar->_pos_Y)/(radius*2.0)*map_size;
+				float xc = (s->cars[i]->_pos_X - currentCar->_pos_X)/(radius*2.0)*size;
+				float yc = (s->cars[i]->_pos_Y - currentCar->_pos_Y)/(radius*2.0)*size;
 				float ss = sin(-currentCar->_yaw + PI/2.0);
 				float cs = cos(-currentCar->_yaw + PI/2.0);
 				float xrc = xc * cs - yc * ss;
 				float yrc = xc * ss + yc * cs;
 
-				if (fabs(xrc) < map_size/2.0 && fabs(yrc) < map_size/2.0) {
+				if (fabs(xrc) < size/2.0 && yrc > -size*carAt && yrc < size*(1.0 - carAt)) {
 					glPushMatrix();
-					glTranslatef(x + xrc + map_size/2.0, y + yrc + map_size/2.0, 0.0);
-					float factor1 = tracksize/(2.0*radius);
+					glTranslatef(x + xrc + size/2.0, y + yrc + size*carAt, 0.0);
+					// The dot is made for the whole-track map (map_size).
+					float factor1 = tracksize/(2.0*radius)*size/map_size;
 		        	glScalef(factor1, factor1, 1.0);
 					glCallList(cardot);
 					glPopMatrix();
@@ -695,8 +715,8 @@ void cGrTrackMap::drawTrackPanningAligned(
 	if (cardot != 0) {
 		glMatrixMode(GL_MODELVIEW);
 		glPushMatrix();
-		glTranslatef(x + map_size/2.0, y + map_size/2.0, 0.0);
-		glScalef(1.0/factor, 1.0/factor, 1.0);
+		glTranslatef(x + size/2.0, y + size*carAt, 0.0);
+		glScalef(size/map_size/factor, size/map_size/factor, 1.0);
 		glCallList(cardot);
 		glPopMatrix();
 	}

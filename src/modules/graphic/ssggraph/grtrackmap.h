@@ -83,7 +83,10 @@ class cGrTrackMap
 
 		inline void setViewMode(const int vm) { viewmode = vm; }
 		inline int getViewMode() const { return viewmode; }
-		inline int getDefaultViewMode() const { return TRACK_MAP_NORMAL_WITH_OPPONENTS; }
+		// Default: the road ahead of the car, heading up, at the top centre.
+		inline int getDefaultViewMode() const { return TRACK_MAP_PAN_ALIGNED_WITH_OPPONENTS; }
+		// Horizontal centre of the board, for the heading-up map.
+		inline void setCenterX(int cx) { center_x = cx; }
 
 	private:
 		// The resolution in [m] to analyse turns.
@@ -129,6 +132,9 @@ class cGrTrackMap
 
 		// Holds the current view (look at TRACK_MAP_*).
 		int viewmode;
+
+		// Horizontal centre of the board (setCenterX), -1 if not given.
+		int center_x;
 		tSituation *situ;
 
 		// Draw the track full visible and static.
