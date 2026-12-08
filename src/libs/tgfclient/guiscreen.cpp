@@ -40,6 +40,17 @@
 // The resizable properties.
 static bool GfScrResizable = false;
 
+// SDL's KMSDRM video driver (Linux console, no window system): there is one
+// window, it IS the screen, and creating extra windows fails. Checked before
+// SDL's video subsystem is up too (GfScrInit), hence the environment fallback.
+static bool gfScrIsKmsdrm()
+{
+    const char* pszDriver = SDL_GetCurrentVideoDriver();
+    if (!pszDriver)
+        pszDriver = SDL_getenv("SDL_VIDEODRIVER");
+    return pszDriver && SDL_strcasecmp(pszDriver, "KMSDRM") == 0;
+}
+
 // The resizable functions.
 bool GfScrInitSDL2();
 bool GfScrGetResizable();
@@ -532,6 +543,32 @@ bool GfScrInitSDL2(int nWinWidth, int nWinHeight, int nFullScreen)
                                  GFSCR_VAL_VINIT_BEST))
         == GFSCR_VAL_VINIT_BEST;
 
+    if (gfScrIsKmsdrm())
+    {
+        // Always full screen. Keep the configured size if the display has
+        // that mode (the options menu offers the display's own modes);
+        // otherwise use the display's mode closest to 1920x1080, so a 4K TV
+        // does not make the GPU render 8 million pixels per frame.
+        SDL_DisplayMode wanted = { 0, nWinWidth, nWinHeight, 0, nullptr };
+        SDL_DisplayMode got;
+        if (!SDL_GetClosestDisplayMode(GfScrStartDisplayId, &wanted, &got)
+            || got.w != nWinWidth || got.h != nWinHeight)
+        {
+            wanted.w = 1920;
+            wanted.h = 1080;
+            if (SDL_GetClosestDisplayMode(GfScrStartDisplayId, &wanted, &got))
+            {
+                nWinWidth = got.w;
+                nWinHeight = got.h;
+            }
+        }
+        bFullScreen = true;
+        bfVideoMode |= SDL_WINDOW_FULLSCREEN;
+        // The 'best possible mode' probe opens and closes test windows.
+        bTryBestVInitMode = false;
+        GfLogInfo("KMSDRM: full screen %dx%d, no video mode probe\n", nWinWidth, nWinHeight);
+    }
+
 
     // TODO ?
     // Add new values to the config OpenGL Major and Minor
@@ -761,6 +798,9 @@ bool GfScrInitSDL2(int nWinWidth, int nWinHeight, int nFullScreen)
 bool GfScrInit(int nWinWidth, int nWinHeight, int nFullScreen)
 {
     GfScrResizable = GfScrGetResizable();
+    // No resizable window on the Linux console: the window is the screen.
+    if (gfScrIsKmsdrm())
+        GfScrResizable = false;
     if (GfScrResizable)
         return GfScrInitSDL2();
     else
