@@ -75,8 +75,14 @@ IF(WIN32)
     TARGET_LINK_LIBRARIES(tgfclient winmm)
 ENDIF(WIN32)
 
+# X11 is linked when present. Nothing in tgfclient calls X11 itself (the
+# window and the GL context come from SDL), so a KMS/EGL-only system with
+# no X11 libraries can build it too.
 IF(UNIX AND NOT HAIKU)
-    ADD_X11_LIBRARY(tgfclient)
+    FIND_PACKAGE(X11)
+    IF(X11_FOUND)
+        ADD_X11_LIBRARY(tgfclient)
+    ENDIF(X11_FOUND)
     IF(OPTION_XRANDR)
         ADD_XRANDR_LIBRARY(tgfclient)
     ENDIF(OPTION_XRANDR)
