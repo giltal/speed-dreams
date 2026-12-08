@@ -236,6 +236,38 @@ void GfuiEventLoop::operator()()
 			}
 		}
 
+		// A game pad drives the menus: D-pad / left stick = arrow keys,
+		// A = Enter, B = Escape, Start = Escape (no keyboard on a
+		// console-like box). A held direction repeats like a key. While a
+		// race or a controls screen reads the pads itself, only Start is
+		// passed on: it opens the race menu.
+		if (!quitRequested())
+		{
+			static const struct { unsigned int bit; int key; } padKeys[] = {
+				{ GFCTRL_MENU_UP, SDLK_UP }, { GFCTRL_MENU_DOWN, SDLK_DOWN },
+				{ GFCTRL_MENU_LEFT, SDLK_LEFT }, { GFCTRL_MENU_RIGHT, SDLK_RIGHT },
+				{ GFCTRL_MENU_OK, SDLK_RETURN }, { GFCTRL_MENU_BACK, SDLK_ESCAPE },
+				{ GFCTRL_MENU_PAUSE, SDLK_ESCAPE } };
+			static unsigned int padHeld = 0;
+			static Uint32 padRepeatAt = 0;
+			const unsigned int pad = gfctrlJoyMenuButtons();
+			const Uint32 ticks = SDL_GetTicks();
+			for (size_t k = 0; k < sizeof(padKeys) / sizeof(padKeys[0]); k++)
+			{
+				const unsigned int bit = padKeys[k].bit;
+				const bool bPressed = (pad & bit) && !(padHeld & bit);
+				const bool bRepeat = (bit & GFCTRL_MENU_DIRECTIONS) && (pad & bit)
+					&& (padHeld & bit) && (Sint32)(ticks - padRepeatAt) >= 0;
+				if (bPressed || bRepeat)
+				{
+					injectKeyboardEvent(padKeys[k].key, 0, 0, 0);
+					injectKeyboardEvent(padKeys[k].key, 0, 1, 0);
+					padRepeatAt = ticks + (bRepeat ? 120 : 400);
+				}
+			}
+			padHeld = pad;
+		}
+
 		if (!quitRequested())
 		{
 			double now = GfTimeClock();

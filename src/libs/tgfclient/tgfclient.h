@@ -723,6 +723,19 @@ typedef struct
 #define GFCTRL_JOY_PRESENT      1
 
 #define GFCTRL_JOY_NUMBER       8 /* Max number of managed joysticks */
+
+/* Menu navigation with a game pad: logical buttons held on any pad
+   (gfctrlJoyMenuButtons). 0 while a race or a controls screen reads
+   the pads itself. */
+#define GFCTRL_MENU_UP          0x01
+#define GFCTRL_MENU_DOWN        0x02
+#define GFCTRL_MENU_LEFT        0x04
+#define GFCTRL_MENU_RIGHT       0x08
+#define GFCTRL_MENU_OK          0x10
+#define GFCTRL_MENU_BACK        0x20
+#define GFCTRL_MENU_PAUSE       0x40 /* Start: Escape, also during a race */
+#define GFCTRL_MENU_DIRECTIONS  0x0f
+TGFCLIENT_API unsigned int gfctrlJoyMenuButtons(void);
 #define GFCTRL_JOY_MAX_BUTTONS  32       /* Size of integer so don't change please */
 #define GFCTRL_JOY_MAX_AXES     12
 

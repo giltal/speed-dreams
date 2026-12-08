@@ -433,6 +433,26 @@ gfctrlJoyShutdown(void)
    }
 }
 
+// Menu navigation with a pad (gfctrlJoyMenuButtons): SDL game-controller
+// handles, opened beside the joystick ones for SDL's button mapping (A/B and
+// the D-pad mean the same on Xbox, PlayStation and 8BitDo pads).
+static SDL_GameController *gfctrlMenuPads[GFCTRL_JOY_NUMBER];
+// Last time a race (human driver) or a controls screen polled the pads.
+static Uint32 gfctrlJoyClientTicks = 0;
+
+static void
+gfctrlMenuPadsClose(void)
+{
+    for (int index = 0; index < GFCTRL_JOY_NUMBER; index++)
+    {
+        if (gfctrlMenuPads[index])
+        {
+            SDL_GameControllerClose(gfctrlMenuPads[index]);
+            gfctrlMenuPads[index] = NULL;
+        }
+    }
+}
+
 // Pads and wheels plugged in or pulled out while the game runs (a common
 // case on a console-like box: the game starts at power-on, the pad is
 // connected later). SDL only notices through SDL_JoystickUpdate()'s device
@@ -458,8 +478,92 @@ gfctrlJoyRescan(void)
 
     GfLogInfo("Joysticks changed (%d -> %d): enumerating again\n",
               gfctrlJoyPresent, nJoys);
+    gfctrlMenuPadsClose();
     gfctrlJoyShutdown();
     gfctrlJoyInit();
+}
+
+/** Logical menu buttons held on any pad, for driving the menus without a
+    keyboard (the GUI event loop turns them into arrow / Enter / Escape keys).
+    @ingroup	ctrl
+    @return	GFCTRL_MENU_* bits. While a race or a controls screen polls
+		the pads (GfctrlJoyGetCurrentStates) only GFCTRL_MENU_PAUSE,
+		so that a button pressed while driving or being assigned is not
+		also a menu key -- but Start still reaches the race menu.
+    @note	Game controllers (SDL mapping): D-pad or left stick, A, B,
+		Start. Other devices (wheels, ...): hat 0, buttons 0 and 1; never
+		axes, as wheel pedals rest at the end of theirs.
+*/
+unsigned int
+gfctrlJoyMenuButtons(void)
+{
+    const bool bClientPolls = SDL_GetTicks() - gfctrlJoyClientTicks < 500;
+
+    if (gfctrlJoyPresent == GFCTRL_JOY_UNTESTED)
+        gfctrlJoyInit();
+    if (gfctrlJoyPresent == GFCTRL_JOY_UNTESTED)
+        return 0;
+
+    static bool bControllersInit = false;
+    if (!bControllersInit)
+    {
+        bControllersInit = true;
+        if (SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER) == 0)
+            SDL_GameControllerEventState(SDL_IGNORE);
+        else
+            GfLogError("Couldn't initialize SDL game controllers: %s\n", SDL_GetError());
+    }
+
+    gfctrlJoyRescan();
+
+    unsigned int buttons = 0;
+    for (int index = 0; index < gfctrlJoyPresent; index++)
+    {
+        SDL_Joystick *joy = Joysticks[index];
+        if (!joy)
+            continue;
+
+        if (!gfctrlMenuPads[index] && SDL_IsGameController(index))
+            gfctrlMenuPads[index] = SDL_GameControllerOpen(index);
+
+        SDL_GameController *pad = gfctrlMenuPads[index];
+        if (pad)
+        {
+            const int dead = 16000;
+            const int x = SDL_GameControllerGetAxis(pad, SDL_CONTROLLER_AXIS_LEFTX);
+            const int y = SDL_GameControllerGetAxis(pad, SDL_CONTROLLER_AXIS_LEFTY);
+            if (SDL_GameControllerGetButton(pad, SDL_CONTROLLER_BUTTON_DPAD_UP) || y < -dead)
+                buttons |= GFCTRL_MENU_UP;
+            if (SDL_GameControllerGetButton(pad, SDL_CONTROLLER_BUTTON_DPAD_DOWN) || y > dead)
+                buttons |= GFCTRL_MENU_DOWN;
+            if (SDL_GameControllerGetButton(pad, SDL_CONTROLLER_BUTTON_DPAD_LEFT) || x < -dead)
+                buttons |= GFCTRL_MENU_LEFT;
+            if (SDL_GameControllerGetButton(pad, SDL_CONTROLLER_BUTTON_DPAD_RIGHT) || x > dead)
+                buttons |= GFCTRL_MENU_RIGHT;
+            if (SDL_GameControllerGetButton(pad, SDL_CONTROLLER_BUTTON_A))
+                buttons |= GFCTRL_MENU_OK;
+            if (SDL_GameControllerGetButton(pad, SDL_CONTROLLER_BUTTON_B))
+                buttons |= GFCTRL_MENU_BACK;
+            if (SDL_GameControllerGetButton(pad, SDL_CONTROLLER_BUTTON_START))
+                buttons |= GFCTRL_MENU_PAUSE;
+        }
+        else
+        {
+            if (SDL_JoystickNumHats(joy) > 0)
+            {
+                const Uint8 hat = SDL_JoystickGetHat(joy, 0);
+                if (hat & SDL_HAT_UP)    buttons |= GFCTRL_MENU_UP;
+                if (hat & SDL_HAT_DOWN)  buttons |= GFCTRL_MENU_DOWN;
+                if (hat & SDL_HAT_LEFT)  buttons |= GFCTRL_MENU_LEFT;
+                if (hat & SDL_HAT_RIGHT) buttons |= GFCTRL_MENU_RIGHT;
+            }
+            if (SDL_JoystickNumButtons(joy) > 0 && SDL_JoystickGetButton(joy, 0))
+                buttons |= GFCTRL_MENU_OK;
+            if (SDL_JoystickNumButtons(joy) > 1 && SDL_JoystickGetButton(joy, 1))
+                buttons |= GFCTRL_MENU_BACK;
+        }
+    }
+    return bClientPolls ? (buttons & GFCTRL_MENU_PAUSE) : buttons;
 }
 
 /** Create the joystick control
@@ -536,6 +640,7 @@ GfctrlJoyGetCurrentStates(tCtrlJoyInfo *joyInfo)
    int			i,j;
    unsigned int	b;
    unsigned int	mask;
+   gfctrlJoyClientTicks = SDL_GetTicks();
    gfctrlJoyRescan();
    if (gfctrlJoyPresent != GFCTRL_JOY_UNTESTED)
    {
