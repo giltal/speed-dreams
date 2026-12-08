@@ -1168,8 +1168,18 @@ GfuiScreenShot(void * /* notused */)
 				 stm->tm_hour,
 				 stm->tm_min,
 				 stm->tm_sec);
-		GfScrCaptureAsPNG(png);
+		gfuiScreenShotRequest(png);
 	}
+}
+
+// A screenshot is taken from the next frame, just before it is shown.
+static std::string gfuiScreenShotFile;
+
+void
+gfuiScreenShotRequest(const char *filename)
+{
+	gfuiScreenShotFile = filename;
+	GfuiApp().eventLoop().postRedisplay();
 }
 
 /** Add an image background to a screen.
@@ -1253,6 +1263,11 @@ GfuiInitWindowPositionAndSize(int x, int y, int w, int h)
 void
 GfuiSwapBuffers(void)
 {
+	if (!gfuiScreenShotFile.empty())
+	{
+		GfScrCaptureAsPNG(gfuiScreenShotFile.c_str());
+		gfuiScreenShotFile.clear();
+	}
 	SDL_GL_SwapWindow(GfuiWindow);
 }
 

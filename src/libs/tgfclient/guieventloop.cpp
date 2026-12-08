@@ -16,6 +16,7 @@
  ***************************************************************************/
 
 #include <SDL.h>
+#include <unistd.h> // unlink
 
 #include "tgfclient.h"
 #include "gui.h" // gfuiPadAction
@@ -286,6 +287,17 @@ void GfuiEventLoop::operator()()
 				injectKeyboardEvent(key, 0, 1, 0);
 			}
 			padHeld = pad;
+
+			// A screenshot on request, for testing the menus over SSH on a
+			// development image (tools/vpad.c presses the pad): create
+			// /run/racesim/screenshot, the game writes screenshot.png there.
+			static Uint32 shotCheckAt = 0;
+			if ((Sint32)(ticks - shotCheckAt) >= 0)
+			{
+				shotCheckAt = ticks + 200;
+				if (unlink("/run/racesim/screenshot") == 0)
+					gfuiScreenShotRequest("/run/racesim/screenshot.png");
+			}
 		}
 
 		if (!quitRequested())

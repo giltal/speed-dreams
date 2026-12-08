@@ -952,7 +952,9 @@ unsigned char* GfScrCapture(int* viewW, int *viewH)
     {
         glPixelStorei(GL_PACK_ROW_LENGTH, 0);
         glPixelStorei(GL_PACK_ALIGNMENT, 1);
-        glReadBuffer(GL_FRONT);
+        // The frame being finished (see GfuiSwapBuffers): EGL on KMS has
+        // no readable front buffer (it reads back black).
+        glReadBuffer(GL_BACK);
         glReadPixels((sW-(*viewW))/2, (sH-(*viewH))/2, *viewW, *viewH,
                      GL_RGB, GL_UNSIGNED_BYTE, (GLvoid*)img);
     }
