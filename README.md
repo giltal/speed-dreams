@@ -1,3 +1,41 @@
+# Speed Dreams — Console fork (unofficial)
+
+> **This is an unofficial fork of [Speed Dreams](https://www.speed-dreams.net/)
+> 2.4.2, adapted to run as a gamepad-only console on small single-board
+> computers (Raspberry Pi 5 first). It is not affiliated with, endorsed by,
+> or supported by the Speed Dreams project.**
+>
+> The changes on the `racesim` branch were written with the help of an AI
+> assistant (Claude). Speed Dreams does not accept AI-assisted contributions
+> (see [NOAI.md](./NOAI.md)), so **please do not report problems with this
+> fork to the Speed Dreams project, and do not submit these changes to it.**
+> Use this repository's issues instead.
+>
+> The console image that builds this fork:
+> [speed-dreams-console](https://github.com/giltal/speed-dreams-console).
+
+## What the `racesim` branch changes
+
+Upstream `v2.4.2` plus one commit per change (`git log v2.4.2..racesim`):
+
+- Runs with no X11: SDL2 KMSDRM, one full-screen window.
+- Menus driven entirely by game pads: hotplug, D-pad moves the highlight by
+  position, A presses it, X customizes, B goes back; racing wheels mapped
+  automatically (Logitech G25 tested).
+- Player profiles chosen from the main menu, each with its own records,
+  winnings and statistics; a Guest profile by default.
+- A one-screen Race menu (mode, track, car, options).
+- An on-screen keyboard for every text box.
+- Shut Down from the main menu (the console powers off).
+- Track map: the road ahead, heading up.
+- The console's menu screens are in [`racesim/data/menu/`](./racesim/data/menu/).
+
+Licence: unchanged, GPL-2.0-or-later (see [LICENSE](./LICENSE)).
+
+---
+
+*The upstream README follows.*
+
 # Speed Dreams
 
 ![Speed Dreams logo](./doc/readme/sd-logo.png)
