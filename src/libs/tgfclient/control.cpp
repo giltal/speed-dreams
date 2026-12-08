@@ -483,6 +483,64 @@ gfctrlJoyRescan(void)
     gfctrlJoyInit();
 }
 
+/* Menu buttons pressed since the last gfctrlJoyMenuButtons call, caught as
+   SDL events (an event watch, called as SDL reads the devices): a quick
+   press made and released during a slow pass of the event loop (the menu
+   music changing, a screen loading) is not lost. */
+static unsigned int gfctrlMenuLatched = 0;
+
+static int SDLCALL
+gfctrlMenuEventWatch(void * /* userdata */, SDL_Event *event)
+{
+    switch (event->type)
+    {
+        case SDL_CONTROLLERBUTTONDOWN:
+            switch (event->cbutton.button)
+            {
+                case SDL_CONTROLLER_BUTTON_DPAD_UP:    gfctrlMenuLatched |= GFCTRL_MENU_UP; break;
+                case SDL_CONTROLLER_BUTTON_DPAD_DOWN:  gfctrlMenuLatched |= GFCTRL_MENU_DOWN; break;
+                case SDL_CONTROLLER_BUTTON_DPAD_LEFT:  gfctrlMenuLatched |= GFCTRL_MENU_LEFT; break;
+                case SDL_CONTROLLER_BUTTON_DPAD_RIGHT: gfctrlMenuLatched |= GFCTRL_MENU_RIGHT; break;
+                case SDL_CONTROLLER_BUTTON_A:          gfctrlMenuLatched |= GFCTRL_MENU_OK; break;
+                case SDL_CONTROLLER_BUTTON_B:          gfctrlMenuLatched |= GFCTRL_MENU_BACK; break;
+                case SDL_CONTROLLER_BUTTON_START:      gfctrlMenuLatched |= GFCTRL_MENU_PAUSE; break;
+            }
+            break;
+
+        case SDL_JOYBUTTONDOWN: // other devices, as below (not game controllers)
+            if (!SDL_GameControllerFromInstanceID(event->jbutton.which))
+            {
+                const int button = event->jbutton.button;
+                if (button == 0)
+                    gfctrlMenuLatched |= GFCTRL_MENU_OK;
+                else if (button == 1)
+                    gfctrlMenuLatched |= GFCTRL_MENU_BACK;
+                SDL_Joystick *joy = SDL_JoystickFromInstanceID(event->jbutton.which);
+                if (joy && SDL_JoystickGetType(joy) == SDL_JOYSTICK_TYPE_WHEEL
+                    && SDL_JoystickNumButtons(joy) > 7)
+                {
+                    if (button == 6)
+                        gfctrlMenuLatched |= GFCTRL_MENU_VIEW;
+                    else if (button == 7)
+                        gfctrlMenuLatched |= GFCTRL_MENU_PAUSE;
+                }
+            }
+            break;
+
+        case SDL_JOYHATMOTION:
+            if (event->jhat.hat == 0 && !SDL_GameControllerFromInstanceID(event->jhat.which))
+            {
+                const Uint8 hat = event->jhat.value;
+                if (hat & SDL_HAT_UP)    gfctrlMenuLatched |= GFCTRL_MENU_UP;
+                if (hat & SDL_HAT_DOWN)  gfctrlMenuLatched |= GFCTRL_MENU_DOWN;
+                if (hat & SDL_HAT_LEFT)  gfctrlMenuLatched |= GFCTRL_MENU_LEFT;
+                if (hat & SDL_HAT_RIGHT) gfctrlMenuLatched |= GFCTRL_MENU_RIGHT;
+            }
+            break;
+    }
+    return 0;
+}
+
 /** Logical menu buttons held on any pad, for driving the menus without a
     keyboard (the GUI event loop turns them into arrow / Enter / Escape keys).
     @ingroup	ctrl
@@ -512,11 +570,22 @@ gfctrlJoyMenuButtons(void)
             SDL_GameControllerEventState(SDL_IGNORE);
         else
             GfLogError("Couldn't initialize SDL game controllers: %s\n", SDL_GetError());
+        SDL_AddEventWatch(gfctrlMenuEventWatch, NULL);
     }
 
     gfctrlJoyRescan();
 
-    unsigned int buttons = 0;
+    // Only the button presses for the event watch (re-done after
+    // gfctrlJoyInit, which ignores all joystick events).
+    if (SDL_EventState(SDL_CONTROLLERBUTTONDOWN, SDL_QUERY) != SDL_ENABLE)
+        SDL_EventState(SDL_CONTROLLERBUTTONDOWN, SDL_ENABLE);
+    if (SDL_EventState(SDL_JOYBUTTONDOWN, SDL_QUERY) != SDL_ENABLE)
+        SDL_EventState(SDL_JOYBUTTONDOWN, SDL_ENABLE);
+    if (SDL_EventState(SDL_JOYHATMOTION, SDL_QUERY) != SDL_ENABLE)
+        SDL_EventState(SDL_JOYHATMOTION, SDL_ENABLE);
+
+    unsigned int buttons = gfctrlMenuLatched;
+    gfctrlMenuLatched = 0;
     for (int index = 0; index < gfctrlJoyPresent; index++)
     {
         SDL_Joystick *joy = Joysticks[index];
