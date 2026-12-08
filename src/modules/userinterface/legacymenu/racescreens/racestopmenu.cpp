@@ -330,7 +330,9 @@ rmStopRaceMenu(const char *buttonRole1, void *screen1,
     if (QuitHdle[nButtons-1])
         GfuiScreenRelease(QuitHdle[nButtons-1]);
 
-    QuitHdle[nButtons-1] = rmStopRaceMenu(aButtons, nButtons, nButtons-1);
+    // Escape (a pad's B or Start) resumes the race (the first button), as
+    // Start opened this menu: not "Quit Game" (the last one) by surprise.
+    QuitHdle[nButtons-1] = rmStopRaceMenu(aButtons, nButtons, 0);
 
     return QuitHdle[nButtons-1];
 }
