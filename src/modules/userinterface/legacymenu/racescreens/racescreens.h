@@ -118,6 +118,13 @@ extern void* RmFileSelect(void* vs);
 
 // From racemanmenus.
 extern void RmRacemanMenu();
+
+// The one-screen race menu (mode, track, car and options), for the race
+// modes it handles (Practice, Quick Race): RmRaceSetupStart from the main
+// menu, RmRaceSetupMenu when the race engine (re-)enters configuration.
+extern void RmRaceSetupStart(void* pMainMenu);
+extern bool RmRaceSetupHandles(const std::string& strRaceManId);
+extern void RmRaceSetupMenu();
 extern void RmNextEventMenu();
 extern void RmConfigureRace(void*  /* dummy */);
 extern void RmSetRacemanMenuHandle(void*  handle);

@@ -114,6 +114,9 @@ void ReRaceAbort()
     if (ReCleanupStandardgame())
         return;
 
+    // Abandoned: the player profile keeps the laps and best lap only.
+    ReRecordProfileSession(false);
+
     ReShutdownUpdaters();
 
     RePhysicsEngine().shutdown();
@@ -1046,6 +1049,9 @@ void ReRaceRestart()
 
     ReUI().onRaceFinishing();
 
+    // Restarted: the player profile keeps the laps and best lap only.
+    ReRecordProfileSession(false);
+
     ReRaceCleanup();
 
     ReStateApply(RE_STATE_PRE_RACE);
@@ -1073,6 +1079,9 @@ ReRaceEnd(void)
     ReShutdownUpdaters();
 
     ReUI().onRaceFinishing();
+
+    // The player profile's records and winnings.
+    ReRecordProfileSession(true);
 
     ReRaceCleanup();
 

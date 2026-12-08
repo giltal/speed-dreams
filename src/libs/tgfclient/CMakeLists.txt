@@ -17,7 +17,7 @@ SET(_SOURCES control.cpp glfeatures.cpp guibutton.cpp guifont.cpp
             tgfclient.cpp gui.cpp guiedit.cpp guihelp.cpp
             guilabel.cpp guiobject.cpp guiscrollist.cpp
             guicombobox.cpp guicheckbox.cpp guiprogresbar.cpp
-            guiscreen.cpp guieventloop.cpp guiapplication.cpp
+            guiscreen.cpp guieventloop.cpp guiapplication.cpp guikeyboard.cpp
             musicplayer.cpp musicplayer.h
             sdl2musicplayer.cpp sdl2musicplayer.h
             glfeatures.h gui.h guiscreen.h guimenu.h tgfclient.h guifont.h

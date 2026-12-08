@@ -16,6 +16,9 @@
  *                                                                         *
  ***************************************************************************/
 
+#include <cstdio>
+#include <cstdlib>
+
 #include <tgfclient.h>
 
 #include "legacymenu.h"
@@ -25,12 +28,34 @@
 
 
 static void *MenuHandle = NULL;
+static int NoButtonId = -1;
 
 static void
 onAcceptExit(void * /* dummy */)
 {
+	// On the appliance, quitting shuts the machine down: the session script
+	// (racesim-session) names a flag file, and powers off when the game has
+	// exited (normally, so that the settings are saved) and left it there.
+	const char *pszPowerOffFlag = getenv("RACESIM_POWEROFF_FLAG");
+	if (pszPowerOffFlag && *pszPowerOffFlag)
+	{
+		FILE *pFile = fopen(pszPowerOffFlag, "w");
+		if (pFile)
+			fclose(pFile);
+		else
+			GfLogError("Could not create %s: no power off\n", pszPowerOffFlag);
+		GfLogInfo("Quitting to power off\n");
+	}
+
 	LmRaceEngine().abortRace(); // Do cleanup to get back correct setup files
 	LegacyMenu::self().quit();
+}
+
+// "No" highlighted: a stray press of a pad's A does not quit.
+static void
+onActivate(void * /* dummy */)
+{
+	GfuiFocusSet(MenuHandle, NoButtonId);
 }
 
 /*
@@ -56,13 +81,13 @@ void* ExitMenuInit(void *prevMenu)
 		GfuiScreenRelease(MenuHandle);
     }
 
-    MenuHandle = GfuiScreenCreate();
+    MenuHandle = GfuiScreenCreate(NULL, NULL, onActivate, NULL, (tfuiCallback)NULL, 1);
 
     void *param = GfuiMenuLoad("exitmenu.xml");
 
     GfuiMenuCreateStaticControls(MenuHandle, param);
     GfuiMenuCreateButtonControl(MenuHandle, param, "yesquit", NULL, onAcceptExit);
-    GfuiMenuCreateButtonControl(MenuHandle, param, "nobacktogame", prevMenu, GfuiScreenActivate);
+    NoButtonId = GfuiMenuCreateButtonControl(MenuHandle, param, "nobacktogame", prevMenu, GfuiScreenActivate);
 
     GfParmReleaseHandle(param);
 

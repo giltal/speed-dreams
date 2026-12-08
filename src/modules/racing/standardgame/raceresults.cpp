@@ -30,6 +30,8 @@
 
 #include <portability.h>
 #include <robot.h>
+#include <cars.h>
+#include <profiles.h>
 
 
 #include "standardgame.h"
@@ -208,6 +210,52 @@ ReUpdateStandings(void)
     GfParmSetDTD (results, dtd, header);
     GfParmWriteFile(0, results, "Results");
 }//ReUpdateStandings
+
+void
+ReRecordProfileSession(bool bEnded)
+{
+    if (GfProfiles::isGuest() || !ReInfo || !ReInfo->s || !ReInfo->track)
+        return;
+
+    tSituation *s = ReInfo->s;
+    if (!s->cars || s->_ncars <= 0)
+        return;
+
+    // The profile's driver: the first human player (human.xml index 1).
+    tCarElt *car = 0;
+    for (int i = 0; i < s->_ncars; i++)
+    {
+        tCarElt *cur = s->cars[i];
+        if (cur && cur->_driverType == RM_DRV_HUMAN && !strcmp(cur->_modName, "human")
+            && (!car || cur->_moduleIndex < car->_moduleIndex))
+            car = cur;
+    }
+    if (!car)
+        return;
+
+    GfProfiles::Session session;
+    session.nType = s->_raceType;
+    session.bEnded = bEnded;
+    session.strTrackId = ReInfo->track->internalname ? ReInfo->track->internalname : "";
+    session.strTrackName = ReInfo->track->name ? ReInfo->track->name : session.strTrackId;
+    session.strCarId = car->_carName;
+    const GfCar *pCar = GfCars::self()->getCar(car->_carName);
+    session.strCarName = pCar ? pCar->getName() : car->_carName;
+    session.dBestLap = car->_bestLapTime;
+    session.nLaps = car->_laps > 0 ? car->_laps - 1 : 0;
+    session.dDistance = car->_distRaced;
+    session.nPos = car->_pos;
+    session.nCars = s->_ncars;
+    session.nRaceLaps = s->_totLaps;
+    session.bFinished = (car->_state & RM_CAR_STATE_FINISH)
+        && !(car->_state & (RM_CAR_STATE_DNF | RM_CAR_STATE_ELIMINATED));
+    session.nAISkill = GfProfiles::aiSkillLevel();
+
+    if (session.strTrackId.empty() || session.strCarId.empty())
+        return;
+
+    GfProfiles::record(session);
+}
 
 void ReCalculateClassPoints(char const *race)
 {

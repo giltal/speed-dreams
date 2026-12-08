@@ -1,7 +1,7 @@
 INCLUDE(../../../../cmake/macros.cmake)
 
 SET(MS mainscreens)
-SET(MAINSCREENS_SOURCES ${MS}/splash.cpp ${MS}/mainmenu.cpp
+SET(MAINSCREENS_SOURCES ${MS}/splash.cpp ${MS}/mainmenu.cpp ${MS}/profilemenu.cpp
                         ${MS}/optionsmenu.cpp ${MS}/creditsmenu.cpp ${MS}/exitmenu.cpp
                         ${MS}/asset.cpp
                         ${MS}/assets.cpp
@@ -17,7 +17,7 @@ SET(MAINSCREENS_SOURCES ${MS}/splash.cpp ${MS}/mainmenu.cpp
                         ${MS}/unzip.cpp
                         ${MS}/writebuf.cpp
                         ${MS}/writefile.cpp)
-SET(MAINSCREENS_HEADERS ${MS}/splash.h ${MS}/mainmenu.h
+SET(MAINSCREENS_HEADERS ${MS}/splash.h ${MS}/mainmenu.h ${MS}/profilemenu.h
                         ${MS}/optionsmenu.h ${MS}/creditsmenu.h ${MS}/exitmenu.h
                         ${MS}/asset.h
                         ${MS}/assets.h
@@ -59,7 +59,7 @@ SET(CONFSCREENS_HEADERS ${CS}/confscreens.h ${CS}/advancedgraphconfig.h
 SET(RS racescreens)
 SET(RACESCREENS_SOURCES ${RS}/raceselectmenu.cpp
                         #${RS}/raceweekendmenu.cpp
-                        ${RS}/racemanmenu.cpp ${RS}/fileselect.cpp
+                        ${RS}/racemanmenu.cpp ${RS}/racesetupmenu.cpp ${RS}/fileselect.cpp
                         ${RS}/raceconfigstate.cpp
                         ${RS}/trackselect.cpp ${RS}/driverselect.cpp ${RS}/garagemenu.cpp
                         ${RS}/raceparamsmenu.cpp ${RS}/carsetupmenu.cpp

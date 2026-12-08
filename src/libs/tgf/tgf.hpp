@@ -242,6 +242,10 @@ class TGF_API GfApplication
 	//! Restart the app.
 	virtual void restart();
 
+	//! Set a command line option for the next restart() (an empty value removes it).
+	void setRestartOption(const std::string& strShortName, const std::string& strLongName,
+						  const std::string& strValue);
+
 	// Allow clean restart
 #ifdef __DEBUG_MEMORYMANAGER__
 	void (*ReleaseData)();

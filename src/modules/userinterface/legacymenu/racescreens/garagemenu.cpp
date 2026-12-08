@@ -190,7 +190,9 @@ std::string RmGarageMenu::resetCarCategoryComboBox(const std::string& strSelCatN
 	const std::vector<std::string>& vecCatNames = GfCars::self()->getCategoryNames();
 	const std::vector<std::string>& vecCatIds = GfCars::self()->getCategoryIds();
 
-	// Load the combo-box from their names (and determine the requested category index).
+	// Load the combo-box from their names (and determine the requested category index,
+	// among the categories the race accepts, which are the ones in the combo-box).
+	std::vector<std::string> vecShownCatNames;
 	unsigned nCurCatIndex = 0;
 	GfuiComboboxClear(getMenuHandle(), nCatComboId);
 	for (unsigned nCatIndex = 0; nCatIndex < vecCatNames.size(); nCatIndex++)
@@ -199,7 +201,8 @@ std::string RmGarageMenu::resetCarCategoryComboBox(const std::string& strSelCatN
 		{
 			GfuiComboboxAddText(getMenuHandle(), nCatComboId, vecCatNames[nCatIndex].c_str());
 			if (!strSelCatName.empty() && vecCatNames[nCatIndex] == strSelCatName)
-				nCurCatIndex = nCatIndex;
+				nCurCatIndex = vecShownCatNames.size();
+			vecShownCatNames.push_back(vecCatNames[nCatIndex]);
 		}
 	}
 
@@ -217,7 +220,7 @@ std::string RmGarageMenu::resetCarCategoryComboBox(const std::string& strSelCatN
 	//		   strSelCatName.c_str(), nCurCatIndex);
 
 	// Return actually selected category name (may differ from the requested one).
-	return vecCatNames[nCurCatIndex];
+	return vecShownCatNames.empty() ? vecCatNames[0] : vecShownCatNames[nCurCatIndex];
 }
 
 GfCar* RmGarageMenu::resetCarModelComboBox(const std::string& strCatName,

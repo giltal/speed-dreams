@@ -21,7 +21,10 @@
 #include <racescreens.h>
 #include <playerconfig.h>
 
+#include <profiles.h>
+
 #include "downloadsmenu.h"
+#include "profilemenu.h"
 #include "mainmenu.h"
 #include "exitmenu.h"
 #include "optionsmenu.h"
@@ -44,7 +47,15 @@ onPlayerConfigMenuActivate(void * /* dummy */)
 static void
 onRaceSelectMenuActivate(void * /* dummy */)
 {
-    GfuiScreenActivate(RmRaceSelectInit(MenuHandle));
+    // The one-screen race menu: mode, track, car and options together
+    // (the other race modes are a button away there).
+    RmRaceSetupStart(MenuHandle);
+}
+
+static void
+onProfileMenuActivate(void * /* dummy */)
+{
+    ProfileMenuRun(MenuHandle);
 }
 
 //static void
@@ -117,6 +128,14 @@ MainMenuInit(bool SupportsHumanDrivers)
 
     //Add buttons and create based on xml
     GfuiMenuCreateButtonControl(MenuHandle, menuDescHdle, "race", NULL, onRaceSelectMenuActivate);
+    // The player profile (the game runs as one; the Guest by default).
+    if (SupportsHumanDrivers)
+    {
+        const int nProfileId =
+            GfuiMenuCreateButtonControl(MenuHandle, menuDescHdle, "profile", NULL, onProfileMenuActivate);
+        const std::string strProfile = "Profile: " + GfProfiles::currentName();
+        GfuiButtonSetText(MenuHandle, nProfileId, strProfile.c_str());
+    }
     //GfuiMenuCreateButtonControl(MenuHandle, menuDescHdle, "weekend", NULL, onRaceWESelectMenuActivate);
 	if (SupportsHumanDrivers)
 		GfuiMenuCreateButtonControl(MenuHandle, menuDescHdle, "configure", NULL, onPlayerConfigMenuActivate);

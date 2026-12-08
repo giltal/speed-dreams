@@ -42,4 +42,8 @@ extern void ReEventInitResults(void);
 
 extern void ReUpdateStandings();
 
+// Add the session just driven to the player profile's records
+// (bEnded: ended normally, not abandoned or restarted).
+extern void ReRecordProfileSession(bool bEnded);
+
 #endif /* _RACERESULTS_H_ */

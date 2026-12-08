@@ -206,6 +206,9 @@ TGFCLIENT_API void GfuiMenuVolumeDown(void*);
 #define GFUIK_RIGHT	SDLK_RIGHT
 #define GFUIK_LEFT	SDLK_LEFT
 #define GFUIK_INSERT	SDLK_INSERT
+/* A game pad's X button in the menus (a key no menu or race uses):
+   a screen's extra action, such as "customize the highlighted item". */
+#define GFUIK_PAD_X	GFUIK_INSERT
 #define GFUIK_HOME	SDLK_HOME
 #define GFUIK_END	SDLK_END
 #define GFUIK_PAGEUP	SDLK_PAGEUP
@@ -472,6 +475,17 @@ TGFCLIENT_API int GfuiVisibilitySet(void* scr, int id, int visible);
 TGFCLIENT_API int GfuiEnable(void* scr, int id, int flag);
 TGFCLIENT_API void GfuiUnSelectCurrent(void);
 TGFCLIENT_API int GfuiFocusSet(void* scr, int id);
+TGFCLIENT_API int GfuiFocusGet(void* scr);
+
+/* On-screen keyboard: text entry with a game pad (also takes the real keyboard).
+   It shows over the current screen and goes back to it; onDone gets the text
+   (after that screen is back), unless cancelled. onCheck (optional) may refuse
+   the text: it returns an error message to show, or NULL / "" to accept. */
+typedef void (*tfuiTextDoneCallback)(const char* text, void* userData);
+typedef const char* (*tfuiTextCheckCallback)(const char* text, void* userData);
+TGFCLIENT_API void GfuiTextEntry(const char* title, const char* text, int maxLen, bool masked,
+                                 void* userData, tfuiTextDoneCallback onDone,
+                                 tfuiTextCheckCallback onCheck = 0);
 
 /* Font management */
 // Font Ids
@@ -737,6 +751,7 @@ typedef struct
 #define GFCTRL_MENU_PAUSE       0x40 /* Start: Escape, also during a race */
 #define GFCTRL_MENU_DIRECTIONS  0x0f
 #define GFCTRL_MENU_VIEW        0x80 /* wheel: change view, also during a race */
+#define GFCTRL_MENU_X           0x100 /* a pad's X: GFUIK_PAD_X, a screen's extra action */
 TGFCLIENT_API unsigned int gfctrlJoyMenuButtons(void);
 #define GFCTRL_JOY_MAX_BUTTONS  32       /* Size of integer so don't change please */
 #define GFCTRL_JOY_MAX_AXES     12

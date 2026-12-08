@@ -295,6 +295,33 @@ void GfApplication::restart()
     exit(1);
 }
 
+void GfApplication::setRestartOption(const std::string& strShortName,
+                                     const std::string& strLongName,
+                                     const std::string& strValue)
+{
+    // Drop the option (and its value) wherever it is, then append the new one.
+    std::list<std::string>::iterator itArg = _lstArgs.begin();
+    if (itArg != _lstArgs.end())
+        ++itArg; // The executable.
+    while (itArg != _lstArgs.end())
+    {
+        if (*itArg == "-" + strShortName || *itArg == "--" + strLongName)
+        {
+            itArg = _lstArgs.erase(itArg);
+            if (itArg != _lstArgs.end() && itArg->find('-') != 0)
+                itArg = _lstArgs.erase(itArg);
+        }
+        else
+            ++itArg;
+    }
+
+    if (!strValue.empty())
+    {
+        _lstArgs.push_back("--" + strLongName);
+        _lstArgs.push_back(strValue);
+    }
+}
+
 void GfApplication::printUsage(const char* pszErrMsg) const
 {
     if (pszErrMsg)

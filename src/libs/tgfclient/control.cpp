@@ -504,6 +504,7 @@ gfctrlMenuEventWatch(void * /* userdata */, SDL_Event *event)
                 case SDL_CONTROLLER_BUTTON_A:          gfctrlMenuLatched |= GFCTRL_MENU_OK; break;
                 case SDL_CONTROLLER_BUTTON_B:          gfctrlMenuLatched |= GFCTRL_MENU_BACK; break;
                 case SDL_CONTROLLER_BUTTON_START:      gfctrlMenuLatched |= GFCTRL_MENU_PAUSE; break;
+                case SDL_CONTROLLER_BUTTON_X:          gfctrlMenuLatched |= GFCTRL_MENU_X; break;
             }
             break;
 
@@ -615,6 +616,8 @@ gfctrlJoyMenuButtons(void)
                 buttons |= GFCTRL_MENU_BACK;
             if (SDL_GameControllerGetButton(pad, SDL_CONTROLLER_BUTTON_START))
                 buttons |= GFCTRL_MENU_PAUSE;
+            if (SDL_GameControllerGetButton(pad, SDL_CONTROLLER_BUTTON_X))
+                buttons |= GFCTRL_MENU_X;
         }
         else
         {

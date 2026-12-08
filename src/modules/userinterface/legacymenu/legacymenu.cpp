@@ -276,7 +276,14 @@ void LegacyMenu::shutdownOptimizationScreen()
 void LegacyMenu::onRaceConfiguring()
 {
     ::RmOptimizationScreenShutdown();
-    ::RmRacemanMenu();
+
+    // Practice and Quick Race: the one-screen race menu; the other modes
+    // (championships, single events, online) keep their set-up screen.
+    const GfRace* pRace = _piRaceEngine->race();
+    if (pRace && pRace->getManager() && ::RmRaceSetupHandles(pRace->getManager()->getId()))
+        ::RmRaceSetupMenu();
+    else
+        ::RmRacemanMenu();
 }
 
 void LegacyMenu::onRaceEventInitializing()

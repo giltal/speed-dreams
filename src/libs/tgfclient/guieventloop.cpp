@@ -239,7 +239,7 @@ void GfuiEventLoop::operator()()
 		}
 
 		// A game pad drives the menus: D-pad / left stick = arrow keys,
-		// A = Enter, B = Escape, Start = Escape (no keyboard on a
+		// A = Enter, B = Escape, Start = Escape, X = GFUIK_PAD_X (no keyboard on a
 		// console-like box). A held direction repeats like a key. While a
 		// race or a controls screen reads the pads itself, only Start is
 		// passed on: it opens the race menu.
@@ -249,7 +249,7 @@ void GfuiEventLoop::operator()()
 				{ GFCTRL_MENU_UP, SDLK_UP }, { GFCTRL_MENU_DOWN, SDLK_DOWN },
 				{ GFCTRL_MENU_LEFT, SDLK_LEFT }, { GFCTRL_MENU_RIGHT, SDLK_RIGHT },
 				{ GFCTRL_MENU_OK, SDLK_RETURN }, { GFCTRL_MENU_BACK, SDLK_ESCAPE },
-				{ GFCTRL_MENU_PAUSE, SDLK_ESCAPE } };
+				{ GFCTRL_MENU_PAUSE, SDLK_ESCAPE }, { GFCTRL_MENU_X, GFUIK_PAD_X } };
 			static unsigned int padHeld = 0;
 			static Uint32 padRepeatAt = 0;
 			const unsigned int pad = gfctrlJoyMenuButtons();

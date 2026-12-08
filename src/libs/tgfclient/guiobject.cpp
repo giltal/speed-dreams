@@ -693,11 +693,40 @@ gfuiPadStepNumberBox(tGfuiObject *obj, int dir)
     playMenuSfx(SFX_CLICK);
 }
 
+// The text box the on-screen keyboard types for (a pad's A on it).
+static void *PadEditScreen = NULL;
+static int PadEditId = -1;
+
+static void
+gfuiPadEditDone(const char *text, void * /* userData */)
+{
+    // Back on the text box's screen: as if typed there, and the screen
+    // takes the new text (its "focus lost" call-back reads it).
+    tGfuiObject *obj = gfuiGetObject(PadEditScreen, PadEditId);
+    if (obj == NULL || obj->widget != GFUI_EDITBOX)
+	return;
+    GfuiEditboxSetString(PadEditScreen, PadEditId, text);
+    GfuiFocusSet(PadEditScreen, PadEditId);
+    if (obj->u.editbox.onFocusLost)
+	obj->u.editbox.onFocusLost(obj->u.editbox.userDataOnFocus);
+}
+
+static void
+gfuiPadEditText(tGfuiObject *obj)
+{
+    PadEditScreen = GfuiScreen;
+    PadEditId = obj->id;
+    const tGfuiLabel *label = &obj->u.editbox.label;
+    GfuiTextEntry("Enter text", label->text, label->maxlen, label->masked,
+		  NULL, gfuiPadEditDone);
+}
+
 // Can a game pad's D-pad move the highlight to this object?
 static bool
 gfuiPadCanFocus(const tGfuiObject *obj)
 {
-    if (obj->visible && obj->state != GFUI_DISABLE && gfuiPadIsNumberBox(obj)
+    // Any text box: A opens the on-screen keyboard for it.
+    if (obj->visible && obj->state != GFUI_DISABLE && obj->widget == GFUI_EDITBOX
 	&& obj->xmax > obj->xmin && obj->ymax > obj->ymin)
 	return true;
     return obj->visible && obj->state != GFUI_DISABLE
@@ -844,7 +873,12 @@ gfuiPadAction(int action)
 	}
 	if (obj && obj->widget == GFUI_COMBOBOX)
 	    action = GFUI_PAD_RIGHT; // A steps a value selector too
-	else if (obj && (obj->widget == GFUI_SCROLLIST || gfuiPadIsNumberBox(obj)))
+	else if (obj && obj->widget == GFUI_EDITBOX) {
+	    if (obj->state != GFUI_DISABLE)
+		gfuiPadEditText(obj);
+	    return true;
+	}
+	else if (obj && obj->widget == GFUI_SCROLLIST)
 	    return true; // not the screen's Enter ("Next" ...) by surprise
 	else
 	    return false; // Enter: the screen's own action
@@ -965,6 +999,20 @@ GfuiFocusSet(void *scr, int id)
     if (obj != GfuiScreen->hasFocus)
 	gfuiSetFocus(obj);
     return 0;
+}
+
+/** The object of a screen that has the focus.
+    @ingroup	gui
+    @param	scr	Screen
+    @return	Its id, or -1 if none.
+*/
+int
+GfuiFocusGet(void *scr)
+{
+    const tGfuiScreen *screen = (const tGfuiScreen*)scr;
+    if (screen == NULL || screen->hasFocus == NULL)
+	return -1;
+    return screen->hasFocus->id;
 }
 
 
