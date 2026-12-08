@@ -193,6 +193,11 @@ rmOnActivate(void * /* dummy */)
 
 	// Update GUI.
 	rmOnRaceDataChanged();
+
+	// Highlight Start (or Resume): Enter / a pad's A presses the highlighted
+	// button, and the arrow keys / D-pad reach the others.
+	if (GfuiFocusSet(ScrHandle, StartNewRaceButtonId) != 0)
+		GfuiFocusSet(ScrHandle, ResumeRaceButtonId);
 }
 
 #ifndef CLIENT_SERVER
@@ -574,9 +579,9 @@ RmRacemanMenu()
 	GfParmReleaseHandle(menuXMLDescHdle);
 
 	// Register keyboard shortcuts.
+	// Enter keeps the default (press the highlighted button): binding it to
+	// "Start the race" left a pad, which has no mouse, no way to the others.
 	GfuiMenuDefaultKeysAdd(ScrHandle);
-	GfuiAddKey(ScrHandle, GFUIK_RETURN, "Start the race",
-			   NULL, rmStartNewRace, NULL);
 	GfuiAddKey(ScrHandle, GFUIK_ESCAPE, "Back to the Main menu",
 			   RmRaceSelectMenuHandle, GfuiScreenActivate, NULL);
 
@@ -692,9 +697,9 @@ RmRacemanMenu()
 	GfParmReleaseHandle(menuXMLDescHdle);
 
 	// Register keyboard shortcuts.
+	// Enter keeps the default (press the highlighted button): binding it to
+	// "Start the race" left a pad, which has no mouse, no way to the others.
 	GfuiMenuDefaultKeysAdd(ScrHandle);
-	GfuiAddKey(ScrHandle, GFUIK_RETURN, "Start the race",
-			   NULL, rmStartNewRace, NULL);
 	GfuiAddKey(ScrHandle, GFUIK_ESCAPE, "Back to the Main menu",
 			   RmRaceSelectMenuHandle, GfuiScreenActivate, NULL);
 

@@ -667,6 +667,28 @@ gfuiGetObject(void *scr, int id)
     return (tGfuiObject *)NULL;
 }
 
+/** Give an object of the current screen the focus (the highlight that
+    Enter / a pad's A acts on, and the arrow keys move).
+    @ingroup	gui
+    @param	scr	Screen (must be the current one)
+    @param	id	Object id
+    @return	0 Ok, -1 not the current screen or the object can't take it
+		(unknown, hidden, disabled or not focusable).
+*/
+int
+GfuiFocusSet(void *scr, int id)
+{
+    if (scr == NULL || scr != (void*)GfuiScreen)
+	return -1;
+    tGfuiObject *obj = gfuiGetObject(scr, id);
+    if (obj == NULL || obj->focusMode == GFUI_FOCUS_NONE
+	|| obj->state == GFUI_DISABLE || !obj->visible)
+	return -1;
+    if (obj != GfuiScreen->hasFocus)
+	gfuiSetFocus(obj);
+    return 0;
+}
+
 
 void
 gfuiReleaseObject(tGfuiObject *curObject)

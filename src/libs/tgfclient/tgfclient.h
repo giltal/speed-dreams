@@ -471,6 +471,7 @@ TGFCLIENT_API int GfuiVisibilitySet(void* scr, int id, int visible);
 #define GFUI_ENABLE     0
 TGFCLIENT_API int GfuiEnable(void* scr, int id, int flag);
 TGFCLIENT_API void GfuiUnSelectCurrent(void);
+TGFCLIENT_API int GfuiFocusSet(void* scr, int id);
 
 /* Font management */
 // Font Ids
