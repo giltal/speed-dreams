@@ -265,6 +265,16 @@ void GfuiEventLoop::operator()()
 					padRepeatAt = ticks + (bRepeat ? 120 : 400);
 				}
 			}
+			// Wheel view button: in-car (F2) and chase (F3) views in turn;
+			// the race's graphics bind those keys, menus ignore them.
+			if ((pad & GFCTRL_MENU_VIEW) && !(padHeld & GFCTRL_MENU_VIEW))
+			{
+				static bool bChaseNext = true;
+				const int key = bChaseNext ? SDLK_F3 : SDLK_F2;
+				bChaseNext = !bChaseNext;
+				injectKeyboardEvent(key, 0, 0, 0);
+				injectKeyboardEvent(key, 0, 1, 0);
+			}
 			padHeld = pad;
 		}
 

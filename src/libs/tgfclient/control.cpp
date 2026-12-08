@@ -561,9 +561,21 @@ gfctrlJoyMenuButtons(void)
                 buttons |= GFCTRL_MENU_OK;
             if (SDL_JoystickNumButtons(joy) > 1 && SDL_JoystickGetButton(joy, 1))
                 buttons |= GFCTRL_MENU_BACK;
+
+            // Racing wheels: the two buttons on the wheel's face, reachable
+            // while driving (Logitech G25 numbering, recorded on the wheel:
+            // 6 right, 7 left; the paddles 4 / 5 shift gears).
+            if (SDL_JoystickGetType(joy) == SDL_JOYSTICK_TYPE_WHEEL
+                && SDL_JoystickNumButtons(joy) > 7)
+            {
+                if (SDL_JoystickGetButton(joy, 6))
+                    buttons |= GFCTRL_MENU_VIEW;
+                if (SDL_JoystickGetButton(joy, 7))
+                    buttons |= GFCTRL_MENU_PAUSE;
+            }
         }
     }
-    return bClientPolls ? (buttons & GFCTRL_MENU_PAUSE) : buttons;
+    return bClientPolls ? (buttons & (GFCTRL_MENU_PAUSE | GFCTRL_MENU_VIEW)) : buttons;
 }
 
 /** Index of the first racing wheel (SDL joystick type "wheel") with at

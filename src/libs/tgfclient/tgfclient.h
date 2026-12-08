@@ -735,6 +735,7 @@ typedef struct
 #define GFCTRL_MENU_BACK        0x20
 #define GFCTRL_MENU_PAUSE       0x40 /* Start: Escape, also during a race */
 #define GFCTRL_MENU_DIRECTIONS  0x0f
+#define GFCTRL_MENU_VIEW        0x80 /* wheel: change view, also during a race */
 TGFCLIENT_API unsigned int gfctrlJoyMenuButtons(void);
 #define GFCTRL_JOY_MAX_BUTTONS  32       /* Size of integer so don't change please */
 #define GFCTRL_JOY_MAX_AXES     12
