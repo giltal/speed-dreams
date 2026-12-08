@@ -1,34 +1,70 @@
-# Speed Dreams — Console fork (unofficial)
+<h1 align="center">🏁 Speed Dreams: Console fork</h1>
 
-> **This is an unofficial fork of [Speed Dreams](https://www.speed-dreams.net/)
-> 2.4.2, adapted to run as a gamepad-only console on small single-board
-> computers (Raspberry Pi 5 first). It is not affiliated with, endorsed by,
-> or supported by the Speed Dreams project.**
+<p align="center">
+  <b>The open-source motorsport sim, reworked to play like a console.</b><br>
+  Pad in hand, couch, TV, and a <b>Raspberry Pi 5</b> doing the driving.
+</p>
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/giltal/speed-dreams-console/939179e656ea04171a9e5ff966d340e869c0e49c/docs/images/race-chase.jpg" alt="Racing at Espie International Circuit, chase view, on a Raspberry Pi 5" width="720">
+  <br><sub>This fork, live on a Raspberry Pi 5 at 1080p</sub>
+</p>
+
+<table align="center">
+  <tr>
+    <td><img src="https://raw.githubusercontent.com/giltal/speed-dreams-console/939179e656ea04171a9e5ff966d340e869c0e49c/docs/images/race-incar.jpg" alt="In-car view" width="356"></td>
+    <td><img src="https://raw.githubusercontent.com/giltal/speed-dreams-console/939179e656ea04171a9e5ff966d340e869c0e49c/docs/images/main-menu.jpg" alt="The console's main menu" width="356"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>In the cockpit: Back on the pad switches views</sub></td>
+    <td align="center"><sub>A main menu made for a game pad</sub></td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/giltal/speed-dreams-console/939179e656ea04171a9e5ff966d340e869c0e49c/hardware/racer_v2_3.png" alt="The 3D-printed open-wheel racer case for the Raspberry Pi 5" width="520">
+  <br><sub>…and the console itself: a Pi 5 inside a 3D-printed open-wheeler
+  (<a href="https://github.com/giltal/speed-dreams-console">speed-dreams-console</a>)</sub>
+</p>
+
+> **Unofficial.** This is a fork of [Speed Dreams](https://www.speed-dreams.net/)
+> 2.4.2. It is not affiliated with, endorsed by, or supported by the Speed
+> Dreams project.
 >
 > The changes on the `racesim` branch were written with the help of an AI
 > assistant (Claude). Speed Dreams does not accept AI-assisted contributions
 > (see [NOAI.md](./NOAI.md)), so **please do not report problems with this
 > fork to the Speed Dreams project, and do not submit these changes to it.**
 > Use this repository's issues instead.
->
-> The console image that builds this fork:
-> [speed-dreams-console](https://github.com/giltal/speed-dreams-console).
 
-## What the `racesim` branch changes
+## 🚀 What makes it a console
 
-Upstream `v2.4.2` plus one commit per change (`git log v2.4.2..racesim`):
+Speed Dreams is a great PC sim. To make it feel like a console, with no
+desktop, keyboard or mouse in sight, we made significant changes to the game
+itself. On the `racesim` branch, upstream `v2.4.2` plus one commit per change
+(`git log v2.4.2..racesim`):
 
-- Runs with no X11: SDL2 KMSDRM, one full-screen window.
-- Menus driven entirely by game pads: hotplug, D-pad moves the highlight by
-  position, A presses it, X customizes, B goes back; racing wheels mapped
-  automatically (Logitech G25 tested).
-- Player profiles chosen from the main menu, each with its own records,
+- 🖥️ **Straight to the screen:** no X11 needed; SDL2 KMSDRM, one fullscreen
+  window.
+- 🎮 **Menus driven entirely by a game pad:** hot-plug, the D-pad moves the
+  highlight by position, A presses, X customizes, B goes back.
+- 🏁 **A one-screen Race menu:** mode, track, car, laps, opponents and
+  weather together; press **Start** and you're on the grid.
+- 🎥 **Console controls in a race:** Back flips between the cockpit and the
+  chase cam, Start pauses.
+- 👤 **Player profiles** from the main menu, each with its own records,
   winnings and statistics; a Guest profile by default.
-- A one-screen Race menu (mode, track, car, options).
-- An on-screen keyboard for every text box.
-- Shut Down from the main menu (the console powers off).
-- Track map: the road ahead, heading up.
-- The console's menu screens are in [`racesim/data/menu/`](./racesim/data/menu/).
+- ⌨️ **An on-screen keyboard** for every text box.
+- 🛞 **Racing wheels mapped automatically** (Logitech G25 tested).
+- 🗺️ **Track map** showing the road ahead, heading up.
+- 🔌 **Shut Down** from the main menu powers the console off.
+
+The console's menu screens live in [`racesim/data/menu/`](./racesim/data/menu/).
+
+**And this is only the start.** Many more features and improvements are on
+the way. The bootable console image that builds this fork is
+[speed-dreams-console](https://github.com/giltal/speed-dreams-console). ⭐ Star
+it to follow along.
 
 Licence: unchanged, GPL-2.0-or-later (see [LICENSE](./LICENSE)).
 
