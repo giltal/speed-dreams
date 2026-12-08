@@ -11,7 +11,8 @@
 
 	The one-screen race menu (racesetupmenu.cpp): mode, track, car and the
 	race options, one row each (left / right change it), then Start;
-	a pad's X customizes the highlighted row (car set-up, race options).
+	a pad's X customizes the highlighted row (car set-up, race options),
+	a pad's Start starts the race.
 
 -->
 <!DOCTYPE params SYSTEM "../tgf/params.dtd">
@@ -509,7 +510,7 @@
     </section>
     <section name="15">
       <attstr name="type" val="label"/>
-      <attstr name="text" val="X: customize the highlighted row"/>
+      <attstr name="text" val="X: customize the row, Start: race"/>
       <attnum name="x" val="440"/>
       <attnum name="y" val="74"/>
       <attnum name="width" val="200"/>

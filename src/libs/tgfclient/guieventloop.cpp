@@ -239,7 +239,8 @@ void GfuiEventLoop::operator()()
 		}
 
 		// A game pad drives the menus: D-pad / left stick = arrow keys,
-		// A = Enter, B = Escape, Start = Escape, X = GFUIK_PAD_X (no keyboard on a
+		// A = Enter, B = Escape, Start = Escape (or GFUIK_PAD_START on a
+		// screen that binds it), X = GFUIK_PAD_X (no keyboard on a
 		// console-like box). A held direction repeats like a key. While a
 		// race or a controls screen reads the pads itself, only Start is
 		// passed on: it opens the race menu.
@@ -272,13 +273,28 @@ void GfuiEventLoop::operator()()
 						: bit == GFCTRL_MENU_DOWN ? GFUI_PAD_DOWN : -1;
 					if (padAction < 0 || !gfuiPadAction(padAction))
 					{
-						injectKeyboardEvent(padKeys[k].key, 0, 0, 0);
-						injectKeyboardEvent(padKeys[k].key, 0, 1, 0);
+						int key = padKeys[k].key;
+						// (A screen's keys are a circular list.)
+						if (bit == GFCTRL_MENU_PAUSE && GfuiScreen && GfuiScreen->userKeys)
+						{
+							const tGfuiKey *uk = GfuiScreen->userKeys;
+							do {
+								if (uk->key == GFUIK_PAD_START)
+								{
+									key = GFUIK_PAD_START;
+									break;
+								}
+								uk = uk->next;
+							} while (uk && uk != GfuiScreen->userKeys);
+						}
+						injectKeyboardEvent(key, 0, 0, 0);
+						injectKeyboardEvent(key, 0, 1, 0);
 					}
 					padRepeatAt = ticks + (bRepeat ? 120 : 400);
 				}
 			}
-			// Wheel view button: in-car (F2) and chase (F3) views in turn;
+			// View button (a pad's Back, a wheel's face button): in-car (F2)
+			// and chase (F3) views in turn;
 			// the race's graphics bind those keys, menus ignore them.
 			if ((pad & GFCTRL_MENU_VIEW) && !(padHeld & GFCTRL_MENU_VIEW))
 			{

@@ -505,6 +505,7 @@ gfctrlMenuEventWatch(void * /* userdata */, SDL_Event *event)
                 case SDL_CONTROLLER_BUTTON_B:          gfctrlMenuLatched |= GFCTRL_MENU_BACK; break;
                 case SDL_CONTROLLER_BUTTON_START:      gfctrlMenuLatched |= GFCTRL_MENU_PAUSE; break;
                 case SDL_CONTROLLER_BUTTON_X:          gfctrlMenuLatched |= GFCTRL_MENU_X; break;
+                case SDL_CONTROLLER_BUTTON_BACK:       gfctrlMenuLatched |= GFCTRL_MENU_VIEW; break;
             }
             break;
 
@@ -618,6 +619,11 @@ gfctrlJoyMenuButtons(void)
                 buttons |= GFCTRL_MENU_PAUSE;
             if (SDL_GameControllerGetButton(pad, SDL_CONTROLLER_BUTTON_X))
                 buttons |= GFCTRL_MENU_X;
+            // Back (Xbox "View", PlayStation Share / Create, Select): the
+            // view, also while driving (the pad drives with sticks and
+            // triggers only).
+            if (SDL_GameControllerGetButton(pad, SDL_CONTROLLER_BUTTON_BACK))
+                buttons |= GFCTRL_MENU_VIEW;
         }
         else
         {

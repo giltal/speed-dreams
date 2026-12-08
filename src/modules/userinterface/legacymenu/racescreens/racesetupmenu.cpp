@@ -864,6 +864,7 @@ static void createScreen()
     GfuiAddKey(ScrHandle, GFUIK_ESCAPE, "Back to the main menu", NULL, onBack, NULL);
     GfuiAddKey(ScrHandle, GFUIK_PAD_X, "Customize (a pad's X): the car's set-up, or the race options",
                NULL, onCustomize, NULL);
+    GfuiAddKey(ScrHandle, GFUIK_PAD_START, "Start the race (a pad's Start)", NULL, onStart, NULL);
 }
 
 bool RmRaceSetupHandles(const std::string& strRaceManId)

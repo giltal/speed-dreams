@@ -209,6 +209,10 @@ TGFCLIENT_API void GfuiMenuVolumeDown(void*);
 /* A game pad's X button in the menus (a key no menu or race uses):
    a screen's extra action, such as "customize the highlighted item". */
 #define GFUIK_PAD_X	GFUIK_INSERT
+/* A game pad's Start button in the menus: a screen that binds this key gets
+   it (e.g. "start the race"); everywhere else Start is Escape. F13: a key no
+   menu or race uses. */
+#define GFUIK_PAD_START	SDLK_F13
 #define GFUIK_HOME	SDLK_HOME
 #define GFUIK_END	SDLK_END
 #define GFUIK_PAGEUP	SDLK_PAGEUP
@@ -750,7 +754,7 @@ typedef struct
 #define GFCTRL_MENU_BACK        0x20
 #define GFCTRL_MENU_PAUSE       0x40 /* Start: Escape, also during a race */
 #define GFCTRL_MENU_DIRECTIONS  0x0f
-#define GFCTRL_MENU_VIEW        0x80 /* wheel: change view, also during a race */
+#define GFCTRL_MENU_VIEW        0x80 /* change view, also during a race: a pad's Back, a wheel's face button */
 #define GFCTRL_MENU_X           0x100 /* a pad's X: GFUIK_PAD_X, a screen's extra action */
 TGFCLIENT_API unsigned int gfctrlJoyMenuButtons(void);
 #define GFCTRL_JOY_MAX_BUTTONS  32       /* Size of integer so don't change please */
