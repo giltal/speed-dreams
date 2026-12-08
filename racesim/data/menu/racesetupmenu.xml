@@ -1,0 +1,521 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    file                 : racesetupmenu.xml
+    copyright            : (C) 2026 RPI5 Race Simulator
+-->
+<!--    This program is free software; you can redistribute it and/or modify  -->
+<!--    it under the terms of the GNU General Public License as published by  -->
+<!--    the Free Software Foundation; either version 2 of the License, or     -->
+<!--    (at your option) any later version.                                   -->
+<!--
+
+	The one-screen race menu (racesetupmenu.cpp): mode, track, car and the
+	race options, one row each (left / right change it), then Start;
+	a pad's X customizes the highlighted row (car set-up, race options).
+
+-->
+<!DOCTYPE params SYSTEM "../tgf/params.dtd">
+<params name="racesetupmenu">
+  <section name="dynamic controls">
+    <section name="ModeCombo">
+      <attstr name="type" val="combo box"/>
+      <attnum name="max len" val="40"/>
+      <attstr name="tip" val="Race mode"/>
+      <attnum name="x" val="150"/>
+      <attnum name="y" val="384"/>
+      <attnum name="width" val="290"/>
+      <attnum name="arrows width" val="24"/>
+      <attnum name="arrows height" val="24"/>
+      <attstr name="color" val="0xFFFFFF"/>
+      <attstr name="focused color" val="0xFFFFFF"/>
+      <attstr name="pushed color" val="0xFFCC00"/>
+      <attstr name="font" val="medium"/>
+    </section>
+    <section name="TrackCatCombo">
+      <attstr name="type" val="combo box"/>
+      <attnum name="max len" val="40"/>
+      <attstr name="tip" val="Track category"/>
+      <attnum name="x" val="150"/>
+      <attnum name="y" val="356"/>
+      <attnum name="width" val="290"/>
+      <attnum name="arrows width" val="24"/>
+      <attnum name="arrows height" val="24"/>
+      <attstr name="color" val="0xFFFFFF"/>
+      <attstr name="focused color" val="0xFFFFFF"/>
+      <attstr name="pushed color" val="0xFFCC00"/>
+      <attstr name="font" val="medium"/>
+    </section>
+    <section name="TrackCombo">
+      <attstr name="type" val="combo box"/>
+      <attnum name="max len" val="40"/>
+      <attstr name="tip" val="The track"/>
+      <attnum name="x" val="150"/>
+      <attnum name="y" val="328"/>
+      <attnum name="width" val="290"/>
+      <attnum name="arrows width" val="24"/>
+      <attnum name="arrows height" val="24"/>
+      <attstr name="color" val="0xFFFFFF"/>
+      <attstr name="focused color" val="0xFFFFFF"/>
+      <attstr name="pushed color" val="0xFFCC00"/>
+      <attstr name="font" val="medium"/>
+    </section>
+    <section name="CarCatCombo">
+      <attstr name="type" val="combo box"/>
+      <attnum name="max len" val="40"/>
+      <attstr name="tip" val="Car class (the opponents drive the same class)"/>
+      <attnum name="x" val="150"/>
+      <attnum name="y" val="300"/>
+      <attnum name="width" val="290"/>
+      <attnum name="arrows width" val="24"/>
+      <attnum name="arrows height" val="24"/>
+      <attstr name="color" val="0xFFFFFF"/>
+      <attstr name="focused color" val="0xFFFFFF"/>
+      <attstr name="pushed color" val="0xFFCC00"/>
+      <attstr name="font" val="medium"/>
+    </section>
+    <section name="CarCombo">
+      <attstr name="type" val="combo box"/>
+      <attnum name="max len" val="40"/>
+      <attstr name="tip" val="Your car"/>
+      <attnum name="x" val="150"/>
+      <attnum name="y" val="272"/>
+      <attnum name="width" val="290"/>
+      <attnum name="arrows width" val="24"/>
+      <attnum name="arrows height" val="24"/>
+      <attstr name="color" val="0xFFFFFF"/>
+      <attstr name="focused color" val="0xFFFFFF"/>
+      <attstr name="pushed color" val="0xFFCC00"/>
+      <attstr name="font" val="medium"/>
+    </section>
+    <section name="LapsCombo">
+      <attstr name="type" val="combo box"/>
+      <attnum name="max len" val="40"/>
+      <attstr name="tip" val="Race length"/>
+      <attnum name="x" val="150"/>
+      <attnum name="y" val="244"/>
+      <attnum name="width" val="290"/>
+      <attnum name="arrows width" val="24"/>
+      <attnum name="arrows height" val="24"/>
+      <attstr name="color" val="0xFFFFFF"/>
+      <attstr name="focused color" val="0xFFFFFF"/>
+      <attstr name="pushed color" val="0xFFCC00"/>
+      <attstr name="font" val="medium"/>
+    </section>
+    <section name="OpponentsCombo">
+      <attstr name="type" val="combo box"/>
+      <attnum name="max len" val="40"/>
+      <attstr name="tip" val="Number of AI opponents"/>
+      <attnum name="x" val="150"/>
+      <attnum name="y" val="216"/>
+      <attnum name="width" val="290"/>
+      <attnum name="arrows width" val="24"/>
+      <attnum name="arrows height" val="24"/>
+      <attstr name="color" val="0xFFFFFF"/>
+      <attstr name="focused color" val="0xFFFFFF"/>
+      <attstr name="pushed color" val="0xFFCC00"/>
+      <attstr name="font" val="medium"/>
+    </section>
+    <section name="SkillCombo">
+      <attstr name="type" val="combo box"/>
+      <attnum name="max len" val="40"/>
+      <attstr name="tip" val="How fast the AI drivers are (more prize money when faster)"/>
+      <attnum name="x" val="150"/>
+      <attnum name="y" val="188"/>
+      <attnum name="width" val="290"/>
+      <attnum name="arrows width" val="24"/>
+      <attnum name="arrows height" val="24"/>
+      <attstr name="color" val="0xFFFFFF"/>
+      <attstr name="focused color" val="0xFFFFFF"/>
+      <attstr name="pushed color" val="0xFFCC00"/>
+      <attstr name="font" val="medium"/>
+    </section>
+    <section name="GridCombo">
+      <attstr name="type" val="combo box"/>
+      <attnum name="max len" val="40"/>
+      <attstr name="tip" val="Your starting place on the grid"/>
+      <attnum name="x" val="150"/>
+      <attnum name="y" val="160"/>
+      <attnum name="width" val="290"/>
+      <attnum name="arrows width" val="24"/>
+      <attnum name="arrows height" val="24"/>
+      <attstr name="color" val="0xFFFFFF"/>
+      <attstr name="focused color" val="0xFFFFFF"/>
+      <attstr name="pushed color" val="0xFFCC00"/>
+      <attstr name="font" val="medium"/>
+    </section>
+    <section name="TimeCombo">
+      <attstr name="type" val="combo box"/>
+      <attnum name="max len" val="40"/>
+      <attstr name="tip" val="Time of day"/>
+      <attnum name="x" val="150"/>
+      <attnum name="y" val="132"/>
+      <attnum name="width" val="290"/>
+      <attnum name="arrows width" val="24"/>
+      <attnum name="arrows height" val="24"/>
+      <attstr name="color" val="0xFFFFFF"/>
+      <attstr name="focused color" val="0xFFFFFF"/>
+      <attstr name="pushed color" val="0xFFCC00"/>
+      <attstr name="font" val="medium"/>
+    </section>
+    <section name="RainCombo">
+      <attstr name="type" val="combo box"/>
+      <attnum name="max len" val="40"/>
+      <attstr name="tip" val="Rain"/>
+      <attnum name="x" val="150"/>
+      <attnum name="y" val="104"/>
+      <attnum name="width" val="290"/>
+      <attnum name="arrows width" val="24"/>
+      <attnum name="arrows height" val="24"/>
+      <attstr name="color" val="0xFFFFFF"/>
+      <attstr name="focused color" val="0xFFFFFF"/>
+      <attstr name="pushed color" val="0xFFCC00"/>
+      <attstr name="font" val="medium"/>
+    </section>
+    <section name="TrackOutlineImage">
+      <attstr name="type" val="static image"/>
+      <attnum name="x" val="480"/>
+      <attnum name="y" val="260"/>
+      <attnum name="width" val="130"/>
+      <attnum name="height" val="130"/>
+      <attstr name="can deform" val="no"/>
+      <attstr name="image" val="data/img/notrackoutline.png"/>
+    </section>
+    <section name="TrackInfoLabel">
+      <attstr name="type" val="label"/>
+      <attnum name="max len" val="40"/>
+      <attnum name="x" val="450"/>
+      <attnum name="y" val="238"/>
+      <attnum name="width" val="190"/>
+      <attstr name="h align" val="center"/>
+      <attstr name="font" val="small_t"/>
+      <attstr name="color" val="0xFFFFFF"/>
+    </section>
+    <section name="CarPreviewImage">
+      <attstr name="type" val="static image"/>
+      <attnum name="x" val="452"/>
+      <attnum name="y" val="120"/>
+      <attnum name="width" val="184"/>
+      <attnum name="height" val="104"/>
+      <attstr name="can deform" val="no"/>
+      <attstr name="image" val="data/img/nocarpreview.png"/>
+    </section>
+    <section name="CarInfoLabel">
+      <attstr name="type" val="label"/>
+      <attnum name="max len" val="40"/>
+      <attnum name="x" val="450"/>
+      <attnum name="y" val="100"/>
+      <attnum name="width" val="190"/>
+      <attstr name="h align" val="center"/>
+      <attstr name="font" val="small_t"/>
+      <attstr name="color" val="0xFFFFFF"/>
+    </section>
+    <section name="StatusLabel">
+      <attstr name="type" val="label"/>
+      <attnum name="max len" val="100"/>
+      <attnum name="x" val="20"/>
+      <attnum name="y" val="74"/>
+      <attnum name="width" val="420"/>
+      <attstr name="h align" val="left"/>
+      <attstr name="font" val="small_t"/>
+      <attstr name="color" val="0xFFFFFF"/>
+    </section>
+    <section name="BackButton">
+      <attstr name="type" val="text button"/>
+      <attstr name="show box" val="no"/>
+      <attstr name="text" val="Back"/>
+      <attstr name="tip" val="Back to the main menu"/>
+      <attstr name="h align" val="center"/>
+      <attnum name="x" val="20"/>
+      <attnum name="y" val="44"/>
+      <attnum name="width" val="100"/>
+      <attstr name="font" val="medium"/>
+      <attstr name="color" val="0xa6a6a6"/>
+      <attstr name="focused color" val="0xFFFFFF"/>
+      <attstr name="pushed color" val="0xFFFFFF"/>
+      <attnum name="image x" val="-10"/>
+      <attnum name="image y" val="-2"/>
+      <attnum name="image width" val="120"/>
+      <attnum name="image height" val="30"/>
+      <attstr name="focused image" val="data/img/button-left-focused.png"/>
+      <attstr name="enabled image" val="data/img/button-left.png"/>
+      <attstr name="pushed image" val="data/img/button-left-pushed.png"/>
+    </section>
+    <section name="OtherModesButton">
+      <attstr name="type" val="text button"/>
+      <attstr name="show box" val="no"/>
+      <attstr name="text" val="All modes"/>
+      <attstr name="tip" val="Championships, endurance and the other race modes"/>
+      <attstr name="h align" val="center"/>
+      <attnum name="x" val="145"/>
+      <attnum name="y" val="44"/>
+      <attnum name="width" val="100"/>
+      <attstr name="font" val="medium"/>
+      <attstr name="color" val="0xa6a6a6"/>
+      <attstr name="focused color" val="0xFFFFFF"/>
+      <attstr name="pushed color" val="0xFFFFFF"/>
+      <attnum name="image x" val="-10"/>
+      <attnum name="image y" val="-2"/>
+      <attnum name="image width" val="120"/>
+      <attnum name="image height" val="30"/>
+      <attstr name="focused image" val="data/img/button-left-focused.png"/>
+      <attstr name="enabled image" val="data/img/button-left.png"/>
+      <attstr name="pushed image" val="data/img/button-left-pushed.png"/>
+    </section>
+    <section name="GarageButton">
+      <attstr name="type" val="text button"/>
+      <attstr name="show box" val="no"/>
+      <attstr name="text" val="Garage"/>
+      <attstr name="tip" val="Your car: livery and data sheet"/>
+      <attstr name="h align" val="center"/>
+      <attnum name="x" val="270"/>
+      <attnum name="y" val="44"/>
+      <attnum name="width" val="100"/>
+      <attstr name="font" val="medium"/>
+      <attstr name="color" val="0xa6a6a6"/>
+      <attstr name="focused color" val="0xFFFFFF"/>
+      <attstr name="pushed color" val="0xFFFFFF"/>
+      <attnum name="image x" val="-10"/>
+      <attnum name="image y" val="-2"/>
+      <attnum name="image width" val="120"/>
+      <attnum name="image height" val="30"/>
+      <attstr name="focused image" val="data/img/button-left-focused.png"/>
+      <attstr name="enabled image" val="data/img/button-left.png"/>
+      <attstr name="pushed image" val="data/img/button-left-pushed.png"/>
+    </section>
+    <section name="CarSetupButton">
+      <attstr name="type" val="text button"/>
+      <attstr name="show box" val="no"/>
+      <attstr name="text" val="Setup"/>
+      <attstr name="tip" val="Your car's set-up for this track"/>
+      <attstr name="h align" val="center"/>
+      <attnum name="x" val="395"/>
+      <attnum name="y" val="44"/>
+      <attnum name="width" val="100"/>
+      <attstr name="font" val="medium"/>
+      <attstr name="color" val="0xa6a6a6"/>
+      <attstr name="focused color" val="0xFFFFFF"/>
+      <attstr name="pushed color" val="0xFFFFFF"/>
+      <attnum name="image x" val="-10"/>
+      <attnum name="image y" val="-2"/>
+      <attnum name="image width" val="120"/>
+      <attnum name="image height" val="30"/>
+      <attstr name="focused image" val="data/img/button-left-focused.png"/>
+      <attstr name="enabled image" val="data/img/button-left.png"/>
+      <attstr name="pushed image" val="data/img/button-left-pushed.png"/>
+    </section>
+    <section name="StartButton">
+      <attstr name="type" val="text button"/>
+      <attstr name="show box" val="no"/>
+      <attstr name="text" val="Start"/>
+      <attstr name="tip" val="Start the race"/>
+      <attstr name="h align" val="center"/>
+      <attnum name="x" val="520"/>
+      <attnum name="y" val="44"/>
+      <attnum name="width" val="100"/>
+      <attstr name="font" val="medium"/>
+      <attstr name="color" val="0xa6a6a6"/>
+      <attstr name="focused color" val="0xFFFFFF"/>
+      <attstr name="pushed color" val="0xFFFFFF"/>
+      <attnum name="image x" val="-10"/>
+      <attnum name="image y" val="-2"/>
+      <attnum name="image width" val="120"/>
+      <attnum name="image height" val="30"/>
+      <attstr name="focused image" val="data/img/button-left-focused.png"/>
+      <attstr name="enabled image" val="data/img/button-left.png"/>
+      <attstr name="pushed image" val="data/img/button-left-pushed.png"/>
+    </section>
+  </section>
+  <section name="static controls">
+    <section name="1">
+      <attstr name="type" val="background image"/>
+      <attstr name="image" val="data/img/splash-quickrace.jpg"/>
+    </section>
+    <section name="2">
+      <attstr name="type" val="static image"/>
+      <attnum name="x" val="-10"/>
+      <attnum name="y" val="375"/>
+      <attnum name="width" val="130"/>
+      <attnum name="height" val="95"/>
+      <attstr name="image" val="data/img/sd-logo-big.png"/>
+    </section>
+    <section name="3">
+      <attstr name="type" val="label"/>
+      <attstr name="text" val="Race"/>
+      <attnum name="x" val="300"/>
+      <attnum name="y" val="430"/>
+      <attnum name="width" val="400"/>
+      <attstr name="color" val="0xFFFFFF"/>
+      <attstr name="font" val="medium_t"/>
+      <attstr name="h align" val="left"/>
+      <attstr name="bg image" val="data/img/header-background.png"/>
+      <attnum name="bg image padding top" val="15"/>
+      <attnum name="bg image padding bottom" val="15"/>
+      <attnum name="bg image padding left" val="30"/>
+      <attnum name="bg image padding right" val="15"/>
+    </section>
+    <section name="4">
+      <attstr name="type" val="label"/>
+      <attnum name="x" val="20"/>
+      <attnum name="y" val="390"/>
+      <attstr name="text" val="Mode:"/>
+      <attstr name="font" val="small_t"/>
+      <attstr name="color" val="0xa6a6a6"/>
+      <attnum name="width" val="110"/>
+      <attstr name="bg image" val="data/img/bg-button-big-normal.png"/>
+      <attnum name="bg image padding top" val="5"/>
+      <attnum name="bg image padding bottom" val="5"/>
+      <attnum name="bg image padding left" val="10"/>
+      <attnum name="bg image padding right" val="10"/>
+    </section>
+    <section name="5">
+      <attstr name="type" val="label"/>
+      <attnum name="x" val="20"/>
+      <attnum name="y" val="362"/>
+      <attstr name="text" val="Track type:"/>
+      <attstr name="font" val="small_t"/>
+      <attstr name="color" val="0xa6a6a6"/>
+      <attnum name="width" val="110"/>
+      <attstr name="bg image" val="data/img/bg-button-big-normal.png"/>
+      <attnum name="bg image padding top" val="5"/>
+      <attnum name="bg image padding bottom" val="5"/>
+      <attnum name="bg image padding left" val="10"/>
+      <attnum name="bg image padding right" val="10"/>
+    </section>
+    <section name="6">
+      <attstr name="type" val="label"/>
+      <attnum name="x" val="20"/>
+      <attnum name="y" val="334"/>
+      <attstr name="text" val="Track:"/>
+      <attstr name="font" val="small_t"/>
+      <attstr name="color" val="0xa6a6a6"/>
+      <attnum name="width" val="110"/>
+      <attstr name="bg image" val="data/img/bg-button-big-normal.png"/>
+      <attnum name="bg image padding top" val="5"/>
+      <attnum name="bg image padding bottom" val="5"/>
+      <attnum name="bg image padding left" val="10"/>
+      <attnum name="bg image padding right" val="10"/>
+    </section>
+    <section name="7">
+      <attstr name="type" val="label"/>
+      <attnum name="x" val="20"/>
+      <attnum name="y" val="306"/>
+      <attstr name="text" val="Car class:"/>
+      <attstr name="font" val="small_t"/>
+      <attstr name="color" val="0xa6a6a6"/>
+      <attnum name="width" val="110"/>
+      <attstr name="bg image" val="data/img/bg-button-big-normal.png"/>
+      <attnum name="bg image padding top" val="5"/>
+      <attnum name="bg image padding bottom" val="5"/>
+      <attnum name="bg image padding left" val="10"/>
+      <attnum name="bg image padding right" val="10"/>
+    </section>
+    <section name="8">
+      <attstr name="type" val="label"/>
+      <attnum name="x" val="20"/>
+      <attnum name="y" val="278"/>
+      <attstr name="text" val="Car:"/>
+      <attstr name="font" val="small_t"/>
+      <attstr name="color" val="0xa6a6a6"/>
+      <attnum name="width" val="110"/>
+      <attstr name="bg image" val="data/img/bg-button-big-normal.png"/>
+      <attnum name="bg image padding top" val="5"/>
+      <attnum name="bg image padding bottom" val="5"/>
+      <attnum name="bg image padding left" val="10"/>
+      <attnum name="bg image padding right" val="10"/>
+    </section>
+    <section name="9">
+      <attstr name="type" val="label"/>
+      <attnum name="x" val="20"/>
+      <attnum name="y" val="250"/>
+      <attstr name="text" val="Laps:"/>
+      <attstr name="font" val="small_t"/>
+      <attstr name="color" val="0xa6a6a6"/>
+      <attnum name="width" val="110"/>
+      <attstr name="bg image" val="data/img/bg-button-big-normal.png"/>
+      <attnum name="bg image padding top" val="5"/>
+      <attnum name="bg image padding bottom" val="5"/>
+      <attnum name="bg image padding left" val="10"/>
+      <attnum name="bg image padding right" val="10"/>
+    </section>
+    <section name="10">
+      <attstr name="type" val="label"/>
+      <attnum name="x" val="20"/>
+      <attnum name="y" val="222"/>
+      <attstr name="text" val="Opponents:"/>
+      <attstr name="font" val="small_t"/>
+      <attstr name="color" val="0xa6a6a6"/>
+      <attnum name="width" val="110"/>
+      <attstr name="bg image" val="data/img/bg-button-big-normal.png"/>
+      <attnum name="bg image padding top" val="5"/>
+      <attnum name="bg image padding bottom" val="5"/>
+      <attnum name="bg image padding left" val="10"/>
+      <attnum name="bg image padding right" val="10"/>
+    </section>
+    <section name="11">
+      <attstr name="type" val="label"/>
+      <attnum name="x" val="20"/>
+      <attnum name="y" val="194"/>
+      <attstr name="text" val="AI skill:"/>
+      <attstr name="font" val="small_t"/>
+      <attstr name="color" val="0xa6a6a6"/>
+      <attnum name="width" val="110"/>
+      <attstr name="bg image" val="data/img/bg-button-big-normal.png"/>
+      <attnum name="bg image padding top" val="5"/>
+      <attnum name="bg image padding bottom" val="5"/>
+      <attnum name="bg image padding left" val="10"/>
+      <attnum name="bg image padding right" val="10"/>
+    </section>
+    <section name="12">
+      <attstr name="type" val="label"/>
+      <attnum name="x" val="20"/>
+      <attnum name="y" val="166"/>
+      <attstr name="text" val="Start:"/>
+      <attstr name="font" val="small_t"/>
+      <attstr name="color" val="0xa6a6a6"/>
+      <attnum name="width" val="110"/>
+      <attstr name="bg image" val="data/img/bg-button-big-normal.png"/>
+      <attnum name="bg image padding top" val="5"/>
+      <attnum name="bg image padding bottom" val="5"/>
+      <attnum name="bg image padding left" val="10"/>
+      <attnum name="bg image padding right" val="10"/>
+    </section>
+    <section name="13">
+      <attstr name="type" val="label"/>
+      <attnum name="x" val="20"/>
+      <attnum name="y" val="138"/>
+      <attstr name="text" val="Time of day:"/>
+      <attstr name="font" val="small_t"/>
+      <attstr name="color" val="0xa6a6a6"/>
+      <attnum name="width" val="110"/>
+      <attstr name="bg image" val="data/img/bg-button-big-normal.png"/>
+      <attnum name="bg image padding top" val="5"/>
+      <attnum name="bg image padding bottom" val="5"/>
+      <attnum name="bg image padding left" val="10"/>
+      <attnum name="bg image padding right" val="10"/>
+    </section>
+    <section name="14">
+      <attstr name="type" val="label"/>
+      <attnum name="x" val="20"/>
+      <attnum name="y" val="110"/>
+      <attstr name="text" val="Weather:"/>
+      <attstr name="font" val="small_t"/>
+      <attstr name="color" val="0xa6a6a6"/>
+      <attnum name="width" val="110"/>
+      <attstr name="bg image" val="data/img/bg-button-big-normal.png"/>
+      <attnum name="bg image padding top" val="5"/>
+      <attnum name="bg image padding bottom" val="5"/>
+      <attnum name="bg image padding left" val="10"/>
+      <attnum name="bg image padding right" val="10"/>
+    </section>
+    <section name="15">
+      <attstr name="type" val="label"/>
+      <attstr name="text" val="X: customize the highlighted row"/>
+      <attnum name="x" val="440"/>
+      <attnum name="y" val="74"/>
+      <attnum name="width" val="200"/>
+      <attstr name="h align" val="center"/>
+      <attstr name="font" val="small_t"/>
+      <attstr name="color" val="0xa6a6a6"/>
+    </section>
+  </section>
+</params>

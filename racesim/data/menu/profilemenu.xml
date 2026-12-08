@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    file                 : profilemenu.xml
+    copyright            : (C) 2026 RPI5 Race Simulator
+-->
+<!--    This program is free software; you can redistribute it and/or modify  -->
+<!--    it under the terms of the GNU General Public License as published by  -->
+<!--    the Free Software Foundation; either version 2 of the License, or     -->
+<!--    (at your option) any later version.                                   -->
+<!--
+
+	Player profiles screens (profile list, yes / no, records):
+	all their controls are made from these templates (profilemenu.cpp).
+
+-->
+<!DOCTYPE params SYSTEM "../tgf/params.dtd">
+<params name="profilemenu">
+  <section name="template controls">
+    <section name="Title">
+      <attstr name="type" val="label"/>
+      <attnum name="x" val="300"/>
+      <attnum name="y" val="430"/>
+      <attnum name="width" val="400"/>
+      <attnum name="max len" val="48"/>
+      <attstr name="color" val="0xFFFFFF"/>
+      <attstr name="font" val="medium_t"/>
+      <attstr name="h align" val="left"/>
+      <attstr name="bg image" val="data/img/header-background.png"/>
+      <attnum name="bg image padding top" val="15"/>
+      <attnum name="bg image padding bottom" val="15"/>
+      <attnum name="bg image padding left" val="30"/>
+      <attnum name="bg image padding right" val="15"/>
+    </section>
+    <section name="Text">
+      <attstr name="type" val="label"/>
+      <attstr name="font" val="small_t"/>
+      <attstr name="color" val="0xFFFFFF"/>
+      <attstr name="h align" val="left"/>
+      <attnum name="max len" val="90"/>
+    </section>
+    <section name="InfoTitle">
+      <attstr name="type" val="label"/>
+      <attstr name="font" val="medium"/>
+      <attstr name="color" val="0xFFFFFF"/>
+      <attstr name="h align" val="left"/>
+      <attnum name="max len" val="40"/>
+    </section>
+    <section name="Header">
+      <attstr name="type" val="label"/>
+      <attstr name="font" val="small_t"/>
+      <attstr name="color" val="0xFFCC00"/>
+      <attstr name="h align" val="left"/>
+      <attnum name="max len" val="40"/>
+    </section>
+    <section name="Cell">
+      <attstr name="type" val="label"/>
+      <attstr name="font" val="small_t"/>
+      <attstr name="color" val="0xFFFFFF"/>
+      <attstr name="h align" val="left"/>
+      <attnum name="max len" val="40"/>
+    </section>
+    <section name="ProfileButton">
+      <attstr name="type" val="text button"/>
+      <attstr name="show box" val="no"/>
+      <attnum name="width" val="240"/>
+      <attstr name="h align" val="left"/>
+      <attstr name="font" val="medium"/>
+      <attstr name="color" val="0xa6a6a6"/>
+      <attstr name="focused color" val="0xFFFFFF"/>
+      <attstr name="pushed color" val="0xFFCC00"/>
+      <attnum name="image x" val="-20"/>
+      <attnum name="image y" val="-4"/>
+      <attnum name="image width" val="260"/>
+      <attnum name="image height" val="30"/>
+      <attstr name="focused image" val="data/img/bg-button-big-focused.png"/>
+      <attstr name="enabled image" val="data/img/bg-button-big.png"/>
+      <attstr name="pushed image" val="data/img/bg-button-big-pushed.png"/>
+    </section>
+    <section name="ActionButton">
+      <attstr name="type" val="text button"/>
+      <attstr name="show box" val="no"/>
+      <attnum name="width" val="200"/>
+      <attstr name="h align" val="left"/>
+      <attstr name="font" val="medium"/>
+      <attstr name="color" val="0xa6a6a6"/>
+      <attstr name="focused color" val="0xFFFFFF"/>
+      <attstr name="pushed color" val="0xFFCC00"/>
+      <attnum name="image x" val="-20"/>
+      <attnum name="image y" val="-4"/>
+      <attnum name="image width" val="220"/>
+      <attnum name="image height" val="30"/>
+      <attstr name="focused image" val="data/img/bg-button-big-focused.png"/>
+      <attstr name="enabled image" val="data/img/bg-button-big.png"/>
+      <attstr name="pushed image" val="data/img/bg-button-big-pushed.png"/>
+    </section>
+    <section name="BottomButton">
+      <attstr name="type" val="text button"/>
+      <attstr name="show box" val="no"/>
+      <attnum name="width" val="100"/>
+      <attstr name="h align" val="center"/>
+      <attstr name="font" val="medium"/>
+      <attstr name="color" val="0xa6a6a6"/>
+      <attstr name="focused color" val="0xFFFFFF"/>
+      <attstr name="pushed color" val="0xFFCC00"/>
+      <attnum name="image x" val="-10"/>
+      <attnum name="image y" val="-2"/>
+      <attnum name="image width" val="120"/>
+      <attnum name="image height" val="30"/>
+      <attstr name="focused image" val="data/img/button-left-focused.png"/>
+      <attstr name="enabled image" val="data/img/button-left.png"/>
+      <attstr name="pushed image" val="data/img/button-left-pushed.png"/>
+    </section>
+  </section>
+  <section name="dynamic controls">
+  </section>
+  <section name="static controls">
+    <section name="1">
+      <attstr name="type" val="background image"/>
+      <attstr name="image" val="data/img/splash-playerconf.jpg"/>
+    </section>
+    <section name="2">
+      <attstr name="type" val="static image"/>
+      <attnum name="x" val="-10"/>
+      <attnum name="y" val="375"/>
+      <attnum name="width" val="130"/>
+      <attnum name="height" val="95"/>
+      <attstr name="image" val="data/img/sd-logo-big.png"/>
+    </section>
+  </section>
+</params>

@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    file                 : keyboardmenu.xml
+    copyright            : (C) 2026 RPI5 Race Simulator
+-->
+<!--    This program is free software; you can redistribute it and/or modify  -->
+<!--    it under the terms of the GNU General Public License as published by  -->
+<!--    the Free Software Foundation; either version 2 of the License, or     -->
+<!--    (at your option) any later version.                                   -->
+<!--
+
+	On-screen keyboard (tgfclient guikeyboard.cpp): text entry with a game
+	pad. The keys are made from the templates.
+
+-->
+<!DOCTYPE params SYSTEM "../tgf/params.dtd">
+<params name="keyboardmenu">
+  <section name="template controls">
+    <section name="Key">
+      <attstr name="type" val="text button"/>
+      <attstr name="show box" val="no"/>
+      <attnum name="width" val="40"/>
+      <attstr name="h align" val="center"/>
+      <attstr name="font" val="medium"/>
+      <attstr name="color" val="0xa6a6a6"/>
+      <attstr name="focused color" val="0xFFFFFF"/>
+      <attstr name="pushed color" val="0xFFCC00"/>
+      <attnum name="image x" val="0"/>
+      <attnum name="image y" val="-6"/>
+      <attnum name="image width" val="40"/>
+      <attnum name="image height" val="32"/>
+      <attstr name="focused image" val="data/img/button-left-focused.png"/>
+      <attstr name="enabled image" val="data/img/button-left.png"/>
+      <attstr name="pushed image" val="data/img/button-left-pushed.png"/>
+    </section>
+    <section name="WideKey">
+      <attstr name="type" val="text button"/>
+      <attstr name="show box" val="no"/>
+      <attnum name="width" val="86"/>
+      <attstr name="h align" val="center"/>
+      <attstr name="font" val="medium"/>
+      <attstr name="color" val="0xa6a6a6"/>
+      <attstr name="focused color" val="0xFFFFFF"/>
+      <attstr name="pushed color" val="0xFFCC00"/>
+      <attnum name="image x" val="0"/>
+      <attnum name="image y" val="-6"/>
+      <attnum name="image width" val="86"/>
+      <attnum name="image height" val="32"/>
+      <attstr name="focused image" val="data/img/button-left-focused.png"/>
+      <attstr name="enabled image" val="data/img/button-left.png"/>
+      <attstr name="pushed image" val="data/img/button-left-pushed.png"/>
+    </section>
+    <section name="SpaceKey">
+      <attstr name="type" val="text button"/>
+      <attstr name="show box" val="no"/>
+      <attnum name="width" val="178"/>
+      <attstr name="h align" val="center"/>
+      <attstr name="font" val="medium"/>
+      <attstr name="color" val="0xa6a6a6"/>
+      <attstr name="focused color" val="0xFFFFFF"/>
+      <attstr name="pushed color" val="0xFFCC00"/>
+      <attnum name="image x" val="0"/>
+      <attnum name="image y" val="-6"/>
+      <attnum name="image width" val="178"/>
+      <attnum name="image height" val="32"/>
+      <attstr name="focused image" val="data/img/button-left-focused.png"/>
+      <attstr name="enabled image" val="data/img/button-left.png"/>
+      <attstr name="pushed image" val="data/img/button-left-pushed.png"/>
+    </section>
+  </section>
+  <section name="dynamic controls">
+    <section name="Title">
+      <attstr name="type" val="label"/>
+      <attstr name="text" val="Enter text"/>
+      <attnum name="x" val="300"/>
+      <attnum name="y" val="430"/>
+      <attnum name="width" val="400"/>
+      <attnum name="max len" val="48"/>
+      <attstr name="color" val="0xFFFFFF"/>
+      <attstr name="font" val="medium_t"/>
+      <attstr name="h align" val="left"/>
+      <attstr name="bg image" val="data/img/header-background.png"/>
+      <attnum name="bg image padding top" val="15"/>
+      <attnum name="bg image padding bottom" val="15"/>
+      <attnum name="bg image padding left" val="30"/>
+      <attnum name="bg image padding right" val="15"/>
+    </section>
+    <section name="Text">
+      <attstr name="type" val="label"/>
+      <attstr name="text" val="_"/>
+      <attnum name="x" val="90"/>
+      <attnum name="y" val="364"/>
+      <attnum name="width" val="460"/>
+      <attnum name="max len" val="128"/>
+      <attstr name="color" val="0xFFCC00"/>
+      <attstr name="font" val="large"/>
+      <attstr name="h align" val="left"/>
+      <attstr name="bg image" val="data/img/bg-button-big-normal.png"/>
+      <attnum name="bg image padding top" val="6"/>
+      <attnum name="bg image padding bottom" val="6"/>
+      <attnum name="bg image padding left" val="10"/>
+      <attnum name="bg image padding right" val="10"/>
+    </section>
+    <section name="Error">
+      <attstr name="type" val="label"/>
+      <attstr name="text" val=""/>
+      <attnum name="x" val="90"/>
+      <attnum name="y" val="334"/>
+      <attnum name="width" val="460"/>
+      <attnum name="max len" val="64"/>
+      <attstr name="color" val="0xFF6060"/>
+      <attstr name="font" val="small_t"/>
+      <attstr name="h align" val="left"/>
+    </section>
+    <section name="CancelButton">
+      <attstr name="type" val="text button"/>
+      <attstr name="show box" val="no"/>
+      <attstr name="text" val="Cancel"/>
+      <attstr name="tip" val="Leave the text as it was (B)"/>
+      <attstr name="h align" val="center"/>
+      <attnum name="x" val="180"/>
+      <attnum name="y" val="44"/>
+      <attnum name="width" val="100"/>
+      <attstr name="font" val="medium"/>
+      <attstr name="color" val="0xa6a6a6"/>
+      <attstr name="focused color" val="0xFFFFFF"/>
+      <attstr name="pushed color" val="0xFFFFFF"/>
+      <attnum name="image x" val="-10"/>
+      <attnum name="image y" val="-2"/>
+      <attnum name="image width" val="120"/>
+      <attnum name="image height" val="30"/>
+      <attstr name="focused image" val="data/img/button-left-focused.png"/>
+      <attstr name="enabled image" val="data/img/button-left.png"/>
+      <attstr name="pushed image" val="data/img/button-left-pushed.png"/>
+    </section>
+    <section name="OkButton">
+      <attstr name="type" val="text button"/>
+      <attstr name="show box" val="no"/>
+      <attstr name="text" val="OK"/>
+      <attstr name="tip" val="Take this text"/>
+      <attstr name="h align" val="center"/>
+      <attnum name="x" val="380"/>
+      <attnum name="y" val="44"/>
+      <attnum name="width" val="100"/>
+      <attstr name="font" val="medium"/>
+      <attstr name="color" val="0xa6a6a6"/>
+      <attstr name="focused color" val="0xFFFFFF"/>
+      <attstr name="pushed color" val="0xFFFFFF"/>
+      <attnum name="image x" val="-10"/>
+      <attnum name="image y" val="-2"/>
+      <attnum name="image width" val="120"/>
+      <attnum name="image height" val="30"/>
+      <attstr name="focused image" val="data/img/button-left-focused.png"/>
+      <attstr name="enabled image" val="data/img/button-left.png"/>
+      <attstr name="pushed image" val="data/img/button-left-pushed.png"/>
+    </section>
+  </section>
+  <section name="static controls">
+    <section name="1">
+      <attstr name="type" val="background image"/>
+      <attstr name="image" val="data/img/splash-playerconf.jpg"/>
+    </section>
+    <section name="2">
+      <attstr name="type" val="static image"/>
+      <attnum name="x" val="-10"/>
+      <attnum name="y" val="375"/>
+      <attnum name="width" val="130"/>
+      <attnum name="height" val="95"/>
+      <attstr name="image" val="data/img/sd-logo-big.png"/>
+    </section>
+  </section>
+</params>
