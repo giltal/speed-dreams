@@ -44,6 +44,11 @@ std::map<std::string,SDL2MusicPlayer*> mapSDL2Players;
 
 static void readConfig();
 
+// suspendMenuAudio() / resumeMenuAudio().
+static bool musicAudioOpened = false; // initMusic's Mix_OpenAudio succeeded
+static bool menuAudioSuspended = false;
+static int menuAudioOtherOpens = 0;   // other Mix_OpenAudio users (menu SFX)
+
  static bool isEnabled()
 {
 	return enabled;
@@ -74,6 +79,7 @@ void initMusic()
 		GfLogInfo("(Re-)Initializing music player \n");
 		mapMutex = SDL_CreateMutex();
 		if( Mix_OpenAudio( 44100, MIX_DEFAULT_FORMAT, 2, 2048 ) >= 0 ){
+			musicAudioOpened = true;
 			(void)getMusicPlayer(defaultMusic);
 			strcpy(currentMusicfile,defaultMusic);
 			SDL2MusicPlayer* player = getMusicPlayer(currentMusicfile);
@@ -111,8 +117,44 @@ void shutdownMusic()
 }
 
 
+void suspendMenuAudio()
+{
+	int freq, channels;
+	Uint16 format;
+	const int opens = Mix_QuerySpec(&freq, &format, &channels);
+	if (menuAudioSuspended || opens <= 0)
+		return;
+
+	GfLogInfo("Closing the menu audio (%d users) for the race sound\n", opens);
+	Mix_HaltMusic();
+	Mix_HaltChannel(-1);
+	if (mapMutex)
+		shutdownMusic();
+	for (int i = 0; i < opens; i++)
+		Mix_CloseAudio();
+	menuAudioOtherOpens = opens - (musicAudioOpened ? 1 : 0);
+	musicAudioOpened = false;
+	menuAudioSuspended = true;
+}
+
+void resumeMenuAudio()
+{
+	if (!menuAudioSuspended)
+		return;
+	menuAudioSuspended = false;
+
+	GfLogInfo("Reopening the menu audio\n");
+	for (int i = 0; i < menuAudioOtherOpens; i++)
+		if (Mix_OpenAudio(44100, MIX_DEFAULT_FORMAT, 2, 2048) < 0)
+			GfLogError("Mix_OpenAudio() failed %s \n", Mix_GetError());
+	menuAudioOtherOpens = 0;
+	initMusic();
+}
+
 void playMusic(char* filename)
 {
+	if (menuAudioSuspended)
+		return; // the race sound has the device; initMusic() restarts it
 	if (isEnabled()) {
 		SDL2MusicPlayer* player = NULL;
 		if(filename != NULL)

@@ -43,4 +43,10 @@ TGFCLIENT_API void setMusicVolume(float volume = 100.0f);
 TGFCLIENT_API float getMusicVolume();
 TGFCLIENT_API void playMusic(char* filename);
 
+// Close / reopen SDL_mixer's audio device (menu music and menu sounds), for
+// a race sound engine that needs the device itself: an HDMI output takes
+// one client only (no software mixing of IEC958 frames).
+TGFCLIENT_API void suspendMenuAudio();
+TGFCLIENT_API void resumeMenuAudio();
+
 #endif //__musicplayer_h__

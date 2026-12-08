@@ -26,6 +26,8 @@
 #endif
 #include "CarSoundData.h"
 
+#include <musicplayer.h> // tgfclient: suspendMenuAudio()
+
 static int soundInitialized = 0;
 
 static SoundInterface* sound_interface = NULL;
@@ -58,6 +60,10 @@ void grInitSound(tSituation* s, int ncars)
 	GfParmReleaseHandle(paramHandle);
 	paramHandle = NULL;
 
+	// The menu music holds the audio device; an HDMI output can't be shared.
+	if (sound_mode != DISABLED)
+		suspendMenuAudio();
+
 	switch (sound_mode) {
 	case OPENAL_MODE:
 		try
@@ -68,6 +74,7 @@ void grInitSound(tSituation* s, int ncars)
 		{
 			GfLogError("Unable to create OpenAL device, disabling sound \n");
 			sound_mode = DISABLED;
+			resumeMenuAudio();
 			return;
 		}
 		break;
@@ -169,15 +176,18 @@ grShutdownSound()
     GfLogInfo("Shutting down sound engine\n");
 
     if (sound_mode == DISABLED) {
+		resumeMenuAudio();
 		return;
     }
 
     if (!soundInitialized) {
+		resumeMenuAudio();
 		return;
     }
     soundInitialized = 0;
 
     delete sound_interface;
+    resumeMenuAudio(); // the race sound has released the device
 
 #if !defined(USE_MACPORTS)
     if (__slPendingError) {

@@ -187,7 +187,9 @@ void enableMenuSfx(bool enable /* true */)
 
 void playMenuSfx(int sfxIndex)
 {
-	if (isSfxEnabled())
+	// Not while the race sound has the device (suspendMenuAudio): SDL_mixer
+	// would walk its freed channel list (the race menu's sounds crashed).
+	if (isSfxEnabled() && Mix_QuerySpec(NULL, NULL, NULL) > 0)
 	{
 		Mix_PlayChannel(-1, MenuSfx[sfxIndex], 0);
 	}
