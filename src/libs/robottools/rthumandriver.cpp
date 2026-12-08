@@ -807,7 +807,7 @@ void HumanDriver::resume_race(int index, tCarElt* car, tSituation *s)
     {
         if(cmd[CMD_LEFTSTEER].type != GFCTRL_TYPE_KEYBOARD && cmd[CMD_LEFTSTEER].type != GFCTRL_TYPE_MOUSE_AXIS)
         {
-            HCtx[idx]->lastForceFeedbackIndex = int((cmd[CMD_LEFTSTEER].val) / GFCTRL_JOY_NUMBER);
+            HCtx[idx]->lastForceFeedbackIndex = int((cmd[CMD_LEFTSTEER].val) / GFCTRL_JOY_MAX_AXES);
             gfctrlJoyConstantForce(
                 HCtx[idx]->lastForceFeedbackIndex,
                 HCtx[idx]->lastForceFeedbackLevel,
@@ -1269,7 +1269,7 @@ static void common_drive(const int index, tCarElt* car, tSituation *s)
     if(cmd[CMD_LEFTSTEER].type != GFCTRL_TYPE_KEYBOARD && cmd[CMD_LEFTSTEER].type != GFCTRL_TYPE_MOUSE_AXIS){
         //                     v<-  this controller detenction does not make ->v
         //                     v<-  sense to me                              ->v
-        HCtx[idx]->lastForceFeedbackIndex = int((cmd[CMD_LEFTSTEER].val) / GFCTRL_JOY_NUMBER);
+        HCtx[idx]->lastForceFeedbackIndex = int((cmd[CMD_LEFTSTEER].val) / GFCTRL_JOY_MAX_AXES);
         HCtx[idx]->lastForceFeedbackLevel = forceFeedback.updateForce(car, s);
         HCtx[idx]->lastForceFeedbackDir = 0;
         gfctrlJoyConstantForce(
@@ -2505,6 +2505,67 @@ void HumanDriver::human_prefs(const int robot_index, int player_index)
 
     prm = GfParmGetStr(PrefHdle, sstring, HM_ATT_AUTOREVERSE, Yn[HCtx[idx]->autoReverse].c_str());
     HCtx[idx]->autoReverse = (prm == Yn[0]);
+
+    // A racing wheel plugged in while the player is still on the game-pad
+    // defaults this box ships with (steering on joystick 0's axis 0,
+    // throttle on its axis 5, brake on its axis 2): drive with the wheel.
+    // Logitech layout (recorded on a G25): axis 0 wheel, 1 clutch, 2 gas,
+    // 3 brake, pedals resting at +1 (released = minVal). No dead zone. Read
+    // at every race start and resume, so plugging the wheel in (or out)
+    // and pausing is enough; a mapping set in Options -> Controls is kept.
+    if (cmdCtrl[CMD_LEFTSTEER].type == GFCTRL_TYPE_JOY_AXIS && cmdCtrl[CMD_LEFTSTEER].val == 0
+        && cmdCtrl[CMD_RIGHTSTEER].type == GFCTRL_TYPE_JOY_AXIS && cmdCtrl[CMD_RIGHTSTEER].val == 0
+        && cmdCtrl[CMD_THROTTLE].type == GFCTRL_TYPE_JOY_AXIS && cmdCtrl[CMD_THROTTLE].val == 5
+        && cmdCtrl[CMD_BRAKE].type == GFCTRL_TYPE_JOY_AXIS && cmdCtrl[CMD_BRAKE].val == 2)
+    {
+        const int wheel = gfctrlJoyFindWheel();
+        if (wheel >= 0)
+        {
+            const int base = wheel * GFCTRL_JOY_MAX_AXES;
+            GfLogInfo("Player %d: racing wheel (joystick %d) instead of the game-pad defaults\n",
+                      player_index, wheel + 1);
+
+            cmdCtrl[CMD_LEFTSTEER].val = base + 0;
+            cmdCtrl[CMD_LEFTSTEER].min = cmdCtrl[CMD_LEFTSTEER].minVal = -1;
+            cmdCtrl[CMD_LEFTSTEER].max = 0;
+            cmdCtrl[CMD_LEFTSTEER].pow = -1;
+            cmdCtrl[CMD_LEFTSTEER].deadZone = 0;
+
+            cmdCtrl[CMD_RIGHTSTEER].val = base + 0;
+            cmdCtrl[CMD_RIGHTSTEER].min = cmdCtrl[CMD_RIGHTSTEER].minVal = 0;
+            cmdCtrl[CMD_RIGHTSTEER].max = 1;
+            cmdCtrl[CMD_RIGHTSTEER].pow = 1;
+            cmdCtrl[CMD_RIGHTSTEER].deadZone = 0;
+
+            const struct { int cmd; int axis; } pedals[] = {
+                { CMD_THROTTLE, 2 }, { CMD_BRAKE, 3 } };
+            for (int p = 0; p < 2; p++)
+            {
+                tControlCmd *c = &cmdCtrl[pedals[p].cmd];
+                c->type = GFCTRL_TYPE_JOY_AXIS;
+                c->val = base + pedals[p].axis;
+                c->min = -1;
+                c->max = 1;
+                c->minVal = 1; // released
+                c->pow = 1;
+                c->deadZone = 0;
+            }
+
+            // Buttons: the paddles shift (right up, left down). The pad
+            // defaults' other buttons (ASR, ABS, reverse, neutral) would
+            // land on the wheel's paddles and face buttons, which are the
+            // race view / menu buttons (gfctrlJoyMenuButtons): unassigned.
+            const int buttons = wheel * GFCTRL_JOY_MAX_BUTTONS;
+            cmdCtrl[CMD_UP_SHFT].type = GFCTRL_TYPE_JOY_BUT;
+            cmdCtrl[CMD_UP_SHFT].val = buttons + 4;
+            cmdCtrl[CMD_DN_SHFT].type = GFCTRL_TYPE_JOY_BUT;
+            cmdCtrl[CMD_DN_SHFT].val = buttons + 5;
+            cmdCtrl[CMD_ASR].type = GFCTRL_TYPE_NOT_AFFECTED;
+            cmdCtrl[CMD_ABS].type = GFCTRL_TYPE_NOT_AFFECTED;
+            cmdCtrl[CMD_GEAR_R].type = GFCTRL_TYPE_NOT_AFFECTED;
+            cmdCtrl[CMD_GEAR_N].type = GFCTRL_TYPE_NOT_AFFECTED;
+        }
+    }
 
     if (HCtx[idx]->transmission != GEAR_MODE_GRID) {
        for (int k = CMD_GEAR_2; k <= CMD_GEAR_6; k++) {

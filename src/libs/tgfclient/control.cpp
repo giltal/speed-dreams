@@ -566,6 +566,25 @@ gfctrlJoyMenuButtons(void)
     return bClientPolls ? (buttons & GFCTRL_MENU_PAUSE) : buttons;
 }
 
+/** Index of the first racing wheel (SDL joystick type "wheel") with at
+    least 4 axes (wheel and three pedals), or -1.
+    @ingroup	ctrl
+*/
+int
+gfctrlJoyFindWheel(void)
+{
+    if (gfctrlJoyPresent == GFCTRL_JOY_UNTESTED)
+        gfctrlJoyInit();
+    for (int index = 0; index < gfctrlJoyPresent && index < GFCTRL_JOY_NUMBER; index++)
+    {
+        SDL_Joystick *joy = Joysticks[index];
+        if (joy && SDL_JoystickGetType(joy) == SDL_JOYSTICK_TYPE_WHEEL
+            && SDL_JoystickNumAxes(joy) >= 4)
+            return index;
+    }
+    return -1;
+}
+
 /** Create the joystick control
     @ingroup	ctrl
     @return	pointer on a tCtrlJoyInfo structure
