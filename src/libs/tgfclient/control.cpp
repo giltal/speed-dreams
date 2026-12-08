@@ -300,6 +300,10 @@ gfctrlJoyInit(void)
     }
     // Ignore the joystick events, we will poll directly as it is faster
     SDL_JoystickEventState(SDL_IGNORE);
+    // With joystick events ignored, SDL_PumpEvents() no longer runs SDL's
+    // device detection: run it here, so a pad plugged in since the last
+    // look is counted.
+    SDL_JoystickUpdate();
     gfctrlJoyPresent = SDL_NumJoysticks();
     if (gfctrlJoyPresent > GFCTRL_JOY_NUMBER) gfctrlJoyPresent = GFCTRL_JOY_NUMBER;
 
@@ -429,6 +433,35 @@ gfctrlJoyShutdown(void)
    }
 }
 
+// Pads and wheels plugged in or pulled out while the game runs (a common
+// case on a console-like box: the game starts at power-on, the pad is
+// connected later). SDL only notices through SDL_JoystickUpdate()'s device
+// detection, driven here since joystick events are ignored. On a change,
+// close everything and enumerate again; indices follow SDL's new order.
+static void
+gfctrlJoyRescan(void)
+{
+    if (gfctrlJoyPresent == GFCTRL_JOY_UNTESTED)
+        return;
+
+    SDL_JoystickUpdate();
+    int nJoys = SDL_NumJoysticks();
+    if (nJoys > GFCTRL_JOY_NUMBER)
+        nJoys = GFCTRL_JOY_NUMBER;
+
+    bool bChanged = (nJoys != gfctrlJoyPresent);
+    for (int index = 0; !bChanged && index < gfctrlJoyPresent; index++)
+        if (Joysticks[index] && !SDL_JoystickGetAttached(Joysticks[index]))
+            bChanged = true;
+    if (!bChanged)
+        return;
+
+    GfLogInfo("Joysticks changed (%d -> %d): enumerating again\n",
+              gfctrlJoyPresent, nJoys);
+    gfctrlJoyShutdown();
+    gfctrlJoyInit();
+}
+
 /** Create the joystick control
     @ingroup	ctrl
     @return	pointer on a tCtrlJoyInfo structure
@@ -503,6 +536,7 @@ GfctrlJoyGetCurrentStates(tCtrlJoyInfo *joyInfo)
    int			i,j;
    unsigned int	b;
    unsigned int	mask;
+   gfctrlJoyRescan();
    if (gfctrlJoyPresent != GFCTRL_JOY_UNTESTED)
    {
       // Update all the joysticks
