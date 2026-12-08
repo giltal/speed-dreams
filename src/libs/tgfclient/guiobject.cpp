@@ -618,6 +618,63 @@ gfuiMouseAction(int action)
     }
 }
 
+/** A game pad's press / left / right on the highlighted control (a pad has
+    no mouse to click where it likes, and most screens bind Enter to one
+    action of their own, such as "Accept"):
+    press = click a highlighted button or checkbox; left / right = the
+    arrows of a highlighted value selector (combobox), or leave a
+    highlighted list (whose up / down only move inside it).
+    @return	true if done, false to send the key as usual.
+*/
+bool
+gfuiPadAction(int action)
+{
+    if (GfuiScreen == NULL)
+	return false;
+    tGfuiObject *obj = GfuiScreen->hasFocus;
+    if (obj == NULL || obj->state == GFUI_DISABLE)
+	return false;
+
+    switch (obj->widget) {
+    case GFUI_BUTTON:
+    case GFUI_GRBUTTON:
+	if (action != GFUI_PAD_PRESS)
+	    return false;
+	gfuiMouseAction(2);
+	return true;
+
+    case GFUI_COMBOBOX:
+    {
+	if (action == GFUI_PAD_PRESS)
+	    return false;
+	tGfuiGrButton *arrow = action == GFUI_PAD_LEFT
+	    ? &obj->u.combobox.leftButton : &obj->u.combobox.rightButton;
+	if (arrow->onPush) {
+	    arrow->onPush(arrow->userDataOnPush);
+	    playMenuSfx(SFX_CLICK);
+	}
+	return true;
+    }
+
+    case GFUI_SCROLLIST:
+    {
+	if (action == GFUI_PAD_PRESS)
+	    return false;
+	tGfuiObject *cur = obj;
+	do {
+	    cur = action == GFUI_PAD_LEFT ? cur->prev : cur->next;
+	    if (cur != obj && cur->focusMode != GFUI_FOCUS_NONE
+		&& cur->state != GFUI_DISABLE && cur->visible) {
+		gfuiSetFocus(cur);
+		return true;
+	    }
+	} while (cur != obj);
+	return true;
+    }
+    }
+    return false;
+}
+
 void
 gfuiMouseWheelAction(int x, int y, unsigned int direction)
 {

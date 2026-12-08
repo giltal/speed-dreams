@@ -18,6 +18,7 @@
 #include <SDL.h>
 
 #include "tgfclient.h"
+#include "gui.h" // gfuiPadAction
 #include "tgf.h"
 
 #include "webserver.h"
@@ -260,8 +261,17 @@ void GfuiEventLoop::operator()()
 					&& (padHeld & bit) && (Sint32)(ticks - padRepeatAt) >= 0;
 				if (bPressed || bRepeat)
 				{
-					injectKeyboardEvent(padKeys[k].key, 0, 0, 0);
-					injectKeyboardEvent(padKeys[k].key, 0, 1, 0);
+					// A on a highlighted button presses that button (not the
+					// screen's own Enter action); left / right work a value
+					// selector or leave a list. Otherwise the key as usual.
+					const int padAction = bit == GFCTRL_MENU_OK ? GFUI_PAD_PRESS
+						: bit == GFCTRL_MENU_LEFT ? GFUI_PAD_LEFT
+						: bit == GFCTRL_MENU_RIGHT ? GFUI_PAD_RIGHT : -1;
+					if (padAction < 0 || !gfuiPadAction(padAction))
+					{
+						injectKeyboardEvent(padKeys[k].key, 0, 0, 0);
+						injectKeyboardEvent(padKeys[k].key, 0, 1, 0);
+					}
 					padRepeatAt = ticks + (bRepeat ? 120 : 400);
 				}
 			}

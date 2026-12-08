@@ -372,6 +372,10 @@ extern void GfuiDraw(tGfuiObject *obj);;
 extern void gfuiUpdateFocus();
 extern void gfuiDrawString(int x, int y, GfuiFontClass *font, const char *string);
 extern void gfuiMouseAction(int action);
+#define GFUI_PAD_PRESS 0
+#define GFUI_PAD_LEFT  1
+#define GFUI_PAD_RIGHT 2
+extern bool gfuiPadAction(int action);
 extern void gfuiMouseWheelAction(int x, int y, unsigned int direction);
 extern void gfuiSelectNext(void *);
 extern void gfuiSelectPrev(void *);
