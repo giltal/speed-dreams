@@ -22,13 +22,17 @@
       keyboard works too), for a new profile and for renaming one;
     - a yes / no question (deleting a profile);
     - the records of the current profile: totals, the best lap on each
-      track, the last races.
-    All their controls come from the templates of profilemenu.xml.
+      track, the last races;
+    - the profile's driver: nationality, skill level, gears, racing number, pit stops
+      and its controls (drivermenu.xml).
+    Their controls come from the templates of profilemenu.xml (the driver
+    screen: drivermenu.xml).
 */
 
 #include <algorithm>
 #include <cctype>
 #include <cstdio>
+#include <cstring>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -36,7 +40,10 @@
 #include <tgfclient.h>
 
 #include <profiles.h>
-#include <playerconfig.h>
+#include <drivers.h>
+#include <robot.h>
+#include <playerpref.h>
+#include <controlconfig.h>
 
 #include "profilemenu.h"
 
@@ -91,6 +98,7 @@ static void switchTo(const std::string& strId)
               strId.empty() ? GfProfiles::GuestName : strId.c_str(),
               strDir.empty() ? "default user settings" : strDir.c_str());
 
+    GfProfiles::setLast(strId); // Start as it after a power cycle too.
     GfuiApp().setRestartOption("lc", "localdir", strDir);
     GfuiApp().restart();
 }
@@ -354,6 +362,285 @@ static void showRecordsScreen(void* prevScr)
 }
 
 
+// Driver --------------------------------------------------------------------
+
+// The profile's own driver: human.xml index 1, named after the profile. One
+// row per setting, the controls a button away; all saved on Back.
+
+static const char* const DriverMenuFile = "drivermenu.xml";
+static const unsigned DriverIndex = 1;
+
+static void* DriverScr = 0;
+static void* DriverPrev = 0;
+static void* DrvHdle = 0;   // drivers/human/human.xml
+static void* PrefHdle = 0;  // drivers/human/preferences.xml
+static int NationComboId, NationFlagId;
+static int SkillComboId, GearComboId, ReverseComboId, NumberComboId, PitsComboId;
+
+// The nationalities of the upstream player screen (playerconfig.cpp), each
+// with its flag in data/img/flags/4x3png/<lower case code>.png.
+static const char* const Nations[] =
+{
+    "AC", "AD", "AE", "AF", "AG", "AI", "AL", "AM", "AO", "AQ", "AR", "AS", "AT", "AU", "AW",
+    "AX", "AZ", "BA", "BB", "BD", "BE", "BF", "BG", "BH", "BI", "BJ", "BL", "BM", "BN", "BO",
+    "BQ", "BR", "BS", "BT", "BV", "BW", "BY", "BZ", "CA", "CC", "CD", "CEFTA", "CF", "CG", "CH",
+    "CI", "CK", "CL", "CM", "CN", "CO", "CP", "CR", "CU", "CV", "CW", "CX", "CY", "CZ", "DE",
+    "DG", "DJ", "DK", "DM", "DO", "DZ", "EA", "EC", "EE", "EG", "EH", "ER", "ES", "ES-CT", "ES-GA",
+    "ES-PV", "ET", "EU", "FI", "FJ", "FK", "FM", "FO", "FR", "GA", "GB", "GB-ENG", "GB-NIR", "GB-SCT",
+    "GB-WLS", "GD", "GE", "GF", "GG", "GH", "GI", "GL", "GM", "GN", "GP", "GQ", "GR", "GS", "GT",
+    "GU", "GW", "GY", "HK", "HM", "HN", "HR", "HT", "HU", "IC", "ID", "IE", "IL", "IM", "IN",
+    "IO", "IQ", "IR", "IS", "IT", "JE", "JM", "JO", "JP", "KE", "KG", "KH", "KI", "KM", "KN",
+    "KP", "KR", "KW", "KY", "KZ", "LA", "LB", "LC", "LI", "LK", "LR", "LS", "LT", "LU", "LV",
+    "LY", "MA", "MC", "MD", "ME", "MF", "MG", "MH", "MK", "ML", "MM", "MN", "MO", "MP", "MQ",
+    "MR", "MS", "MT", "MU", "MV", "MW", "MX", "MY", "MZ", "NA", "NC", "NE", "NF", "NG", "NI",
+    "NL", "NO", "NP", "NR", "NU", "NZ", "OM", "PA", "PE", "PF", "PG", "PH", "PK", "PL", "PM",
+    "PN", "PR", "PS", "PT", "PW", "PY", "QA", "RE", "RO", "RS", "RU", "RW", "SA", "SB", "SC",
+    "SD", "SE", "SG", "SH", "SI", "SJ", "SK", "SL", "SM", "SN", "SO", "SR", "SS", "ST", "SV",
+    "SX", "SY", "SZ", "TA", "TC", "TD", "TF", "TG", "TH", "TJ", "TK", "TL", "TM", "TO",
+    "TR", "TT", "TV", "TW", "TZ", "UA", "UG", "UM", "UN", "US", "UY", "UZ", "VA", "VC", "VE",
+    "VG", "VI", "VN", "VU", "WF", "WS", "WW", "XK", "XX", "YE", "YT", "ZA", "ZM", "ZW"
+};
+static const int NNations = sizeof(Nations) / sizeof(Nations[0]);
+static const char* const DefaultNation = "FR"; // as playerconfig.cpp
+
+static const char* SkillValues[] = ROB_VALS_LEVEL;
+static const char* const SkillNames[] =
+    { "Arcade", "Semi-rookie", "Rookie", "Amateur", "Semi-pro", "Pro" };
+static const int NSkills = sizeof(SkillNames) / sizeof(SkillNames[0]);
+
+static const tGearChangeMode GearModes[] =
+    { GEAR_MODE_AUTO, GEAR_MODE_SEQ, GEAR_MODE_GRID, GEAR_MODE_HBOX };
+static const char* const GearValues[] = { HM_VAL_AUTO, HM_VAL_SEQ, HM_VAL_GRID, HM_VAL_HBOX };
+static const char* const GearNames[] =
+    { "Automatic", "Sequential (paddles)", "Grid (button per gear)", "H shifter" };
+static const int NGears = sizeof(GearNames) / sizeof(GearNames[0]);
+
+static const int MaxRaceNumber = 99;
+static const int MaxPitStops = 5;
+
+static std::string driverPath()
+{
+    std::ostringstream oss;
+    oss << ROB_SECT_ROBOTS << '/' << ROB_LIST_INDEX << '/' << DriverIndex;
+    return oss.str();
+}
+
+static std::string prefPath()
+{
+    std::ostringstream oss;
+    oss << HM_SECT_PREF << '/' << HM_LIST_DRV << '/' << DriverIndex;
+    return oss.str();
+}
+
+static int comboIndex(int nId)
+{
+    return (int)GfuiComboboxGetPosition(DriverScr, nId);
+}
+
+static void fillCombo(int nId, const std::vector<std::string>& vecChoices, int nSel)
+{
+    GfuiComboboxClear(DriverScr, nId);
+    for (size_t i = 0; i < vecChoices.size(); i++)
+        GfuiComboboxAddText(DriverScr, nId, vecChoices[i].c_str());
+    GfuiComboboxSetSelectedIndex(DriverScr, nId,
+                                 (unsigned)std::max(0, std::min((int)vecChoices.size() - 1, nSel)));
+}
+
+static tGearChangeMode selectedGearMode()
+{
+    const int i = comboIndex(GearComboId);
+    return GearModes[std::max(0, std::min(NGears - 1, i))];
+}
+
+// Auto reverse only means something with automatic gears.
+static void onGearChange(tComboBoxInfo*)
+{
+    GfuiEnable(DriverScr, ReverseComboId,
+               selectedGearMode() == GEAR_MODE_AUTO ? GFUI_ENABLE : GFUI_DISABLE);
+}
+
+static int selectedNation()
+{
+    return std::max(0, std::min(NNations - 1, comboIndex(NationComboId)));
+}
+
+// The flag of the chosen nationality.
+static void onNationChange(tComboBoxInfo*)
+{
+    std::string strFlag = Nations[selectedNation()];
+    for (size_t i = 0; i < strFlag.size(); i++)
+        strFlag[i] = (char)tolower((unsigned char)strFlag[i]);
+    strFlag = "data/img/flags/4x3png/" + strFlag + ".png";
+    if (!GfFileExists((std::string(GfDataDir()) + strFlag).c_str()))
+        strFlag = "data/img/flags/4x3png/xx.png";
+    GfuiStaticImageSet(DriverScr, NationFlagId, strFlag.c_str());
+}
+
+static void closeDriver()
+{
+    if (DrvHdle)
+        GfParmReleaseHandle(DrvHdle);
+    if (PrefHdle)
+        GfParmReleaseHandle(PrefHdle);
+    DrvHdle = PrefHdle = 0;
+
+    void* hPrev = DriverPrev;
+    GfuiScreenActivate(hPrev);
+    releaseScreen(DriverScr);
+}
+
+static void saveDriver()
+{
+    const std::string strDrv = driverPath(), strPref = prefPath();
+    const tGearChangeMode eGear = selectedGearMode();
+    const int nGear = std::max(0, std::min(NGears - 1, comboIndex(GearComboId)));
+
+    GfParmSetStr(DrvHdle, strDrv.c_str(), ROB_ATTR_NATION, Nations[selectedNation()]);
+    GfParmSetStr(DrvHdle, strDrv.c_str(), ROB_ATTR_LEVEL,
+                 SkillValues[std::max(0, std::min(NSkills - 1, comboIndex(SkillComboId)))]);
+    GfParmSetNum(DrvHdle, strDrv.c_str(), ROB_ATTR_RACENUM, (char*)NULL,
+                 (tdble)(comboIndex(NumberComboId) + 1));
+
+    GfParmSetStr(PrefHdle, strPref.c_str(), HM_ATT_TRANS, GearValues[nGear]);
+    GfParmSetNum(PrefHdle, strPref.c_str(), HM_ATT_NBPITS, (char*)NULL,
+                 (tdble)comboIndex(PitsComboId));
+    GfParmSetStr(PrefHdle, strPref.c_str(), HM_ATT_AUTOREVERSE,
+                 comboIndex(ReverseComboId) == 0 ? HM_VAL_YES : HM_VAL_NO);
+
+    // As the upstream player screen does (playerconfig.cpp PutPlayerSettings):
+    // neutral / reverse reachable by shifting when no button is set for them.
+    const bool bNoNeutral = !strcmp(GfParmGetStr(PrefHdle, strPref.c_str(), HM_ATT_GEAR_N, "-"), "-");
+    const bool bNoReverse = !strcmp(GfParmGetStr(PrefHdle, strPref.c_str(), HM_ATT_GEAR_R, "-"), "-");
+    GfParmSetStr(PrefHdle, strPref.c_str(), HM_ATT_SEQSHFT_ALLOW_NEUTRAL,
+                 eGear == GEAR_MODE_SEQ && bNoNeutral ? HM_VAL_YES : HM_VAL_NO);
+    GfParmSetStr(PrefHdle, strPref.c_str(), HM_ATT_SEQSHFT_ALLOW_REVERSE,
+                 eGear == GEAR_MODE_SEQ && bNoReverse ? HM_VAL_YES : HM_VAL_NO);
+    GfParmSetStr(PrefHdle, strPref.c_str(), HM_ATT_REL_BUT_NEUTRAL,
+                 eGear == GEAR_MODE_GRID && bNoNeutral ? HM_VAL_YES : HM_VAL_NO);
+
+    GfParmWriteFile(NULL, DrvHdle, "human");
+    GfParmWriteFile(NULL, PrefHdle, "preferences");
+
+    GfDrivers::self()->reload();
+}
+
+static void onDriverBack(void*)
+{
+    saveDriver();
+    closeDriver();
+}
+
+static void onDriverControls(void*)
+{
+    // The controls screen edits PrefHdle; it is written with the rest on Back.
+    GfuiScreenActivate(ControlMenuInit(DriverScr, PrefHdle, DriverIndex, selectedGearMode(), 0));
+}
+
+static void showDriverScreen(void* prevScr)
+{
+    releaseScreen(DriverScr);
+    DriverPrev = prevScr;
+
+    DrvHdle = GfParmReadFileLocal(HM_DRV_FILE, GFPARM_RMODE_REREAD | GFPARM_RMODE_CREAT);
+    PrefHdle = GfParmReadFileLocal(HM_PREF_FILE, GFPARM_RMODE_REREAD | GFPARM_RMODE_CREAT);
+    if (!DrvHdle || !PrefHdle)
+    {
+        GfLogError("Driver screen: cannot read %s / %s\n", HM_DRV_FILE, HM_PREF_FILE);
+        if (DrvHdle)
+            GfParmReleaseHandle(DrvHdle);
+        if (PrefHdle)
+            GfParmReleaseHandle(PrefHdle);
+        DrvHdle = PrefHdle = 0;
+        return;
+    }
+
+    const std::string strDrv = driverPath(), strPref = prefPath();
+
+    DriverScr = GfuiScreenCreate(NULL, NULL, NULL, NULL, (tfuiCallback)NULL, 1);
+    void* hparm = GfuiMenuLoad(DriverMenuFile);
+    GfuiMenuCreateStaticControls(DriverScr, hparm);
+
+    NationComboId = GfuiMenuCreateComboboxControl(DriverScr, hparm, "NationCombo", NULL, onNationChange);
+    NationFlagId = GfuiMenuCreateStaticImageControl(DriverScr, hparm, "NationFlag");
+    SkillComboId = GfuiMenuCreateComboboxControl(DriverScr, hparm, "SkillCombo", NULL, NULL);
+    GearComboId = GfuiMenuCreateComboboxControl(DriverScr, hparm, "GearCombo", NULL, onGearChange);
+    ReverseComboId = GfuiMenuCreateComboboxControl(DriverScr, hparm, "ReverseCombo", NULL, NULL);
+    NumberComboId = GfuiMenuCreateComboboxControl(DriverScr, hparm, "NumberCombo", NULL, NULL);
+    PitsComboId = GfuiMenuCreateComboboxControl(DriverScr, hparm, "PitsCombo", NULL, NULL);
+    const int nControlsId =
+        GfuiMenuCreateButtonControl(DriverScr, hparm, "ControlsButton", NULL, onDriverControls);
+    const int nNameId = GfuiMenuCreateLabelControl(DriverScr, hparm, "NameLabel");
+    const int nInfoId = GfuiMenuCreateLabelControl(DriverScr, hparm, "InfoLabel");
+    GfuiMenuCreateButtonControl(DriverScr, hparm, "BackButton", NULL, onDriverBack);
+    GfParmReleaseHandle(hparm);
+
+    // Nationality.
+    const std::string strNation = GfParmGetStr(DrvHdle, strDrv.c_str(), ROB_ATTR_NATION, DefaultNation);
+    int nNation = 0;
+    for (int i = 0; i < NNations; i++)
+        if (!strcmp(Nations[i], DefaultNation))
+            nNation = i;
+    for (int i = 0; i < NNations; i++)
+        if (strNation == Nations[i])
+            nNation = i;
+    fillCombo(NationComboId, std::vector<std::string>(Nations, Nations + NNations), nNation);
+    onNationChange(0);
+
+    // Skill level.
+    const std::string strSkill = GfParmGetStr(DrvHdle, strDrv.c_str(), ROB_ATTR_LEVEL, SkillValues[2]);
+    int nSkill = 2;
+    for (int i = 0; i < NSkills; i++)
+        if (strSkill == SkillValues[i])
+            nSkill = i;
+    fillCombo(SkillComboId, std::vector<std::string>(SkillNames, SkillNames + NSkills), nSkill);
+
+    // Gear change.
+    const std::string strGear = GfParmGetStr(PrefHdle, strPref.c_str(), HM_ATT_TRANS, HM_VAL_AUTO);
+    int nGear = 0;
+    for (int i = 0; i < NGears; i++)
+        if (strGear == GearValues[i])
+            nGear = i;
+    fillCombo(GearComboId, std::vector<std::string>(GearNames, GearNames + NGears), nGear);
+
+    // Auto reverse.
+    std::vector<std::string> vecYesNo;
+    vecYesNo.push_back("Yes");
+    vecYesNo.push_back("No");
+    const bool bReverse =
+        strcmp(GfParmGetStr(PrefHdle, strPref.c_str(), HM_ATT_AUTOREVERSE, HM_VAL_YES), HM_VAL_NO) != 0;
+    fillCombo(ReverseComboId, vecYesNo, bReverse ? 0 : 1);
+
+    // Racing number.
+    std::vector<std::string> vecNumbers;
+    for (int i = 1; i <= MaxRaceNumber; i++)
+        vecNumbers.push_back(std::to_string(i));
+    const int nNumber = (int)GfParmGetNum(DrvHdle, strDrv.c_str(), ROB_ATTR_RACENUM, (char*)NULL, 1);
+    fillCombo(NumberComboId, vecNumbers, nNumber - 1);
+
+    // Pit stops.
+    std::vector<std::string> vecPits;
+    for (int i = 0; i <= MaxPitStops; i++)
+        vecPits.push_back(i == 0 ? std::string("None") : std::to_string(i));
+    const int nPits = (int)GfParmGetNum(PrefHdle, strPref.c_str(), HM_ATT_NBPITS, (char*)NULL, 0);
+    fillCombo(PitsComboId, vecPits, nPits);
+
+    onGearChange(0);
+
+    const std::string strName = GfParmGetStr(DrvHdle, strDrv.c_str(), ROB_ATTR_NAME,
+                                             GfProfiles::currentName().c_str());
+    GfuiLabelSetText(DriverScr, nNameId, ("Driver: " + strName).c_str());
+    GfuiLabelSetText(DriverScr, nInfoId, GfProfiles::isGuest()
+                     ? "Create a profile to have a driver of your own."
+                     : "The driver has the profile's name: rename it on the Profile screen.");
+
+    GfuiMenuDefaultKeysAdd(DriverScr);
+    GfuiAddKey(DriverScr, GFUIK_ESCAPE, "Save and go back", NULL, onDriverBack, NULL);
+
+    GfuiScreenActivate(DriverScr);
+    GfuiFocusSet(DriverScr, nControlsId);
+}
+
+
 // Profile list --------------------------------------------------------------
 
 static void* ListScr = 0;
@@ -402,7 +689,7 @@ static void onRecords(void*)
 
 static void onDriver(void*)
 {
-    GfuiScreenActivate(PlayerConfigMenuInit(ListScr));
+    showDriverScreen(ListScr);
 }
 
 static void onListBack(void*)

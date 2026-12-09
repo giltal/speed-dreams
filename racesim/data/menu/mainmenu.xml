@@ -25,7 +25,7 @@
       <attstr name="text" val="Race"/>
       <attstr name="tip" val="Choose the track, the car and the options, and race"/>
       <attnum name="x" val="200"/>
-      <attnum name="y" val="360"/>
+      <attnum name="y" val="345"/>
       <attnum name="width" val="320"/>
       <attstr name="h align" val="left"/>
       <attstr name="font" val="big"/>
@@ -44,9 +44,9 @@
       <attstr name="type" val="text button"/>
       <attstr name="show box" val="no"/>
       <attstr name="text" val="Profile"/>
-      <attstr name="tip" val="Choose or create your player profile (records and winnings)"/>
+      <attstr name="tip" val="Your profile: driver, controls, records and winnings"/>
       <attnum name="x" val="200"/>
-      <attnum name="y" val="310"/>
+      <attnum name="y" val="290"/>
       <attnum name="width" val="320"/>
       <attstr name="h align" val="left"/>
       <attstr name="font" val="big"/>
@@ -82,27 +82,6 @@
       <attstr name="enabled image" val="data/img/bg-button-big.png"/>
       <attstr name="pushed image" val="data/img/bg-button-big-pushed.png"/>
     </section>
-    <section name="configure">
-      <attstr name="type" val="text button"/>
-      <attstr name="show box" val="no"/>
-      <attstr name="text" val="Driver &amp; Controls"/>
-      <attstr name="tip" val="Your driver and the controls (game pad, wheel, keyboard)"/>
-      <attstr name="h align" val="left"/>
-      <attnum name="x" val="200"/>
-      <attnum name="y" val="260"/>
-      <attnum name="width" val="320"/>
-      <attstr name="font" val="big"/>
-      <attstr name="color" val="0xa6a6a6"/>
-      <attstr name="focused color" val="0xFFFFFF"/>
-      <attstr name="pushed color" val="0xFFFFFF"/>
-      <attnum name="image x" val="-48"/>
-      <attnum name="image y" val="-3"/>
-      <attnum name="image width" val="320"/>
-      <attnum name="image height" val="44"/>
-      <attstr name="focused image" val="data/img/bg-button-big-focused.png"/>
-      <attstr name="enabled image" val="data/img/bg-button-big.png"/>
-      <attstr name="pushed image" val="data/img/bg-button-big-pushed.png"/>
-    </section>
     <section name="options">
       <attstr name="type" val="text button"/>
       <attstr name="show box" val="no"/>
@@ -110,7 +89,7 @@
       <attstr name="tip" val="Options for graphics, sound and opponents"/>
       <attstr name="h align" val="left"/>
       <attnum name="x" val="200"/>
-      <attnum name="y" val="210"/>
+      <attnum name="y" val="235"/>
       <attnum name="width" val="320"/>
       <attstr name="font" val="big"/>
       <attstr name="color" val="0xa6a6a6"/>
@@ -131,7 +110,7 @@
       <attstr name="h align" val="left"/>
       <attstr name="tip" val="All people behind Speed Dreams"/>
       <attnum name="x" val="200"/>
-      <attnum name="y" val="160"/>
+      <attnum name="y" val="180"/>
       <attnum name="width" val="320"/>
       <attstr name="font" val="big"/>
       <attstr name="color" val="0xa6a6a6"/>
@@ -152,7 +131,7 @@
       <attstr name="h align" val="left"/>
       <attstr name="tip" val="Download new cars and tracks"/>
       <attnum name="x" val="200"/>
-      <attnum name="y" val="110"/>
+      <attnum name="y" val="125"/>
       <attnum name="width" val="320"/>
       <attstr name="font" val="big"/>
       <attstr name="color" val="0xa6a6a6"/>
@@ -173,7 +152,7 @@
       <attstr name="tip" val="Switch the simulator off"/>
       <attstr name="h align" val="left"/>
       <attnum name="x" val="200"/>
-      <attnum name="y" val="60"/>
+      <attnum name="y" val="70"/>
       <attnum name="width" val="320"/>
       <attstr name="font" val="big"/>
       <attstr name="color" val="0xa6a6a6"/>

@@ -22,7 +22,9 @@
 
 #include <portability.h>
 
+#include <cctype>
 #include <cerrno>
+#include <cstdio>
 #include <ctime>
 #include <limits>
 #include <iostream>
@@ -467,7 +469,34 @@ bool GfApplication::parseOptions()
     // If any of the Speed-Dreams dirs not run-time specified / empty,
     // use associated compile-time variable SD_XXDIR to get default value
     if (strLocalDir.empty())
+    {
         strLocalDir = GfSetLocalDir(SD_LOCALDIR);
+
+        // Player profiles (tgfdata profiles.h): with no --localdir, start as
+        // the profile played last, named in <default dir>profiles/last.
+        std::string strDir(strLocalDir);
+        if (!strDir.empty() && strDir[strDir.size() - 1] != '/')
+            strDir += '/';
+        FILE* pFile = fopen((strDir + "profiles/last").c_str(), "r");
+        if (pFile)
+        {
+            char szId[64] = "";
+            if (fgets(szId, sizeof(szId), pFile))
+            {
+                std::string strId(szId);
+                while (!strId.empty() && isspace((unsigned char)strId[strId.size() - 1]))
+                    strId.erase(strId.size() - 1);
+                bool bValid = !strId.empty();
+                for (size_t i = 0; i < strId.size(); i++)
+                    if (!isalnum((unsigned char)strId[i]))
+                        bValid = false;
+                const std::string strProfile = strDir + "profiles/" + strId + '/';
+                if (bValid && GfFileExists((strProfile + "profile.xml").c_str()))
+                    strLocalDir = GfSetLocalDir(strProfile.c_str());
+            }
+            fclose(pFile);
+        }
+    }
     if (strLibDir.empty())
         strLibDir = GfSetLibDir(SD_LIBDIR);
     if (strBinDir.empty())

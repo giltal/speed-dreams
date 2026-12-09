@@ -19,8 +19,9 @@
 
     A profile is a user settings dir of its own: <guest dir>/profiles/<id>/,
     which the game is started with (--localdir) when that profile is chosen.
-    The Guest is the default user settings dir (no --localdir), so the game
-    starts as the Guest. Switching profiles restarts the game.
+    The Guest is the default user settings dir (no --localdir). The game
+    starts as the profile played last (profiles/last), the Guest at first.
+    Switching profiles restarts the game.
 
     A profile keeps its records in profile.xml in its dir: totals, the best
     lap on each track (and with each car there), and the last races. The
@@ -76,6 +77,11 @@ public:
 
     //! Delete a profile and all its data.
     static bool remove(const std::string& strId);
+
+    //! Remember the profile to start as next time ("" = the Guest): the game
+    //! reads <guest dir>profiles/last when started with no --localdir
+    //! (GfApplication::parseOptions).
+    static void setLast(const std::string& strId);
 
     //! The AI opponents' skill (config/raceman/extra/skill.xml) as a level index,
     //! 0 (arcade) to 5 (pro); and its names.

@@ -19,7 +19,6 @@
 #include <tgfclient.h>
 
 #include <racescreens.h>
-#include <playerconfig.h>
 
 #include <profiles.h>
 
@@ -33,16 +32,6 @@
 
 static void *MenuHandle = 0;
 
-
-static void
-onPlayerConfigMenuActivate(void * /* dummy */)
-{
-    /* Here, we need to call OptionOptionInit each time the firing button
-       is pressed, and not only once at the Main menu initialization,
-       because the previous menu has to be saved (ESC, Back) and because it can be this menu,
-       as well as the Raceman menu */
-    GfuiScreenActivate(PlayerConfigMenuInit(MenuHandle));
-}
 
 static void
 onRaceSelectMenuActivate(void * /* dummy */)
@@ -137,8 +126,7 @@ MainMenuInit(bool SupportsHumanDrivers)
         GfuiButtonSetText(MenuHandle, nProfileId, strProfile.c_str());
     }
     //GfuiMenuCreateButtonControl(MenuHandle, menuDescHdle, "weekend", NULL, onRaceWESelectMenuActivate);
-	if (SupportsHumanDrivers)
-		GfuiMenuCreateButtonControl(MenuHandle, menuDescHdle, "configure", NULL, onPlayerConfigMenuActivate);
+    // The driver and its controls are the profile's: on the Profile screen.
     GfuiMenuCreateButtonControl(MenuHandle, menuDescHdle, "options", NULL, onOptionsMenuActivate);
     GfuiMenuCreateButtonControl(MenuHandle, menuDescHdle, "credits", NULL, onCreditsMenuActivate);
     GfuiMenuCreateButtonControl(MenuHandle, menuDescHdle, "downloads", NULL, onDownloadsMenuActivate);

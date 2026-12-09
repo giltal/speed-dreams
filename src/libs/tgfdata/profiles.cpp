@@ -33,6 +33,7 @@ const char* const GfProfiles::GuestName = "Guest";
 
 static const char* ProfilesSubDir = "profiles/";
 static const char* ProfileFile = "profile.xml";
+static const char* LastFile = "last"; // in ProfilesSubDir; see GfApplication::parseOptions
 static const char* HumanFile = "drivers/human/human.xml";
 static const char* AISkillFile = "config/raceman/extra/skill.xml";
 
@@ -314,6 +315,22 @@ bool GfProfiles::remove(const std::string& strId)
     GfLogInfo("Deleting profile %s (%s)\n", strId.c_str(), strDir.c_str());
 
     return portability::rmdir_r(strDir.c_str()) == 0;
+}
+
+void GfProfiles::setLast(const std::string& strId)
+{
+    const std::string strDir = guestDir() + ProfilesSubDir;
+    GfDirCreate(strDir.c_str());
+
+    const std::string strFile = strDir + LastFile;
+    FILE* pFile = fopen(strFile.c_str(), "w");
+    if (!pFile)
+    {
+        GfLogError("Could not write %s\n", strFile.c_str());
+        return;
+    }
+    fprintf(pFile, "%s\n", strId.c_str());
+    fclose(pFile);
 }
 
 int GfProfiles::aiSkillLevel()
