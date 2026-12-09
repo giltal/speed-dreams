@@ -30,7 +30,9 @@ static int do_rm(const char *path, const struct stat *, int, struct FTW *)
 
 int portability::rmdir_r(const char *path)
 {
-    if (nftw(path, do_rm, 8, FTW_DEPTH)
+    // FTW_PHYS: a symbolic link is removed, not followed (as rm -r does);
+    // a profile's links to the shared downloads must not empty them.
+    if (nftw(path, do_rm, 8, FTW_DEPTH | FTW_PHYS)
         && errno != ENOTDIR && errno != ENOENT)
     {
         fprintf(stderr, "%s: nftw(3) %s: %s\n", __func__, path,

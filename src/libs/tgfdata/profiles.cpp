@@ -20,6 +20,10 @@
 #include <cstring>
 #include <ctime>
 #include <sstream>
+#ifndef _WIN32
+#include <unistd.h>
+#include <sys/stat.h>
+#endif
 
 #include <portability.h>
 #include <tgf.h>
@@ -51,6 +55,13 @@ static const char* const SettingsToCopy[] =
     "config/raceman/extra/skill.xml",
     "drivers/human/human.xml", "drivers/human/preferences.xml",
 };
+
+// Downloaded cars and tracks (the Downloads screen installs them in the
+// current user settings dir) are shared: they live in the Guest's dir, and a
+// profile's dir has symbolic links to them, so every profile sees them and
+// nothing is downloaded twice. racesim-session moves what a profile
+// downloaded before into the Guest's dir and links it the same way.
+static const char* const SharedDirs[] = { "cars", "tracks" };
 
 // Records kept for the last races.
 static const int NHistory = 20;
@@ -246,6 +257,40 @@ static bool setProfileName(const std::string& strDir, const std::string& strName
     return bOk;
 }
 
+// Link a profile's dir to the shared downloads (see SharedDirs).
+static void linkSharedDirs(const std::string& strDir)
+{
+#ifndef _WIN32
+    const std::string strGuest = GfProfiles::guestDir();
+    for (size_t i = 0; i < sizeof(SharedDirs) / sizeof(SharedDirs[0]); i++)
+    {
+        GfDirCreate((strGuest + SharedDirs[i]).c_str());
+        const std::string strLink = strDir + SharedDirs[i];
+        struct stat st;
+        if (lstat(strLink.c_str(), &st) == 0)
+            continue; // There already (racesim-session moves a real dir's content).
+        // <guest dir>profiles/<id>/<dir> -> ../../<dir>
+        const std::string strTarget = std::string("../../") + SharedDirs[i];
+        if (symlink(strTarget.c_str(), strLink.c_str()))
+            GfLogError("Could not link %s to %s\n", strLink.c_str(), strTarget.c_str());
+    }
+#endif
+}
+
+// Unlink them (rmdir_r does not follow links either; this is belt and braces).
+static void unlinkSharedDirs(const std::string& strDir)
+{
+#ifndef _WIN32
+    for (size_t i = 0; i < sizeof(SharedDirs) / sizeof(SharedDirs[0]); i++)
+    {
+        const std::string strLink = strDir + SharedDirs[i];
+        struct stat st;
+        if (lstat(strLink.c_str(), &st) == 0 && S_ISLNK(st.st_mode))
+            unlink(strLink.c_str());
+    }
+#endif
+}
+
 std::string GfProfiles::create(const std::string& strName)
 {
     if (!checkName(strName).empty())
@@ -282,8 +327,11 @@ std::string GfProfiles::create(const std::string& strName)
             GfLogWarning("Could not copy %s to %s\n", strSrc.c_str(), strTgt.c_str());
     }
 
+    linkSharedDirs(strDir);
+
     if (!setDriverName(strDir, strName) || !setProfileName(strDir, strName))
     {
+        unlinkSharedDirs(strDir);
         portability::rmdir_r(strDir.c_str());
         return "";
     }
@@ -313,6 +361,8 @@ bool GfProfiles::remove(const std::string& strId)
         return false;
 
     GfLogInfo("Deleting profile %s (%s)\n", strId.c_str(), strDir.c_str());
+
+    unlinkSharedDirs(strDir); // The downloads stay, for the others.
 
     return portability::rmdir_r(strDir.c_str()) == 0;
 }

@@ -23,6 +23,10 @@
     starts as the profile played last (profiles/last), the Guest at first.
     Switching profiles restarts the game.
 
+    Downloaded cars and tracks are shared: they live in the Guest's dir, and
+    a profile's cars/ and tracks/ are symbolic links to them (made by
+    create(); racesim-session links older profiles).
+
     A profile keeps its records in profile.xml in its dir: totals, the best
     lap on each track (and with each car there), and the last races. The
     Guest keeps none.
