@@ -1308,6 +1308,134 @@ void myssgFlatten(ssgEntity *obj)
 
 // Loader public API ======================================================================
 
+// The AC models come in as thousands of small parts (a car: ~3500), each
+// its own draw call. Merge the parts under one branch that look the same
+// (same state, culling, texture maps and arrays present) into one triangle
+// list, so a car is a few dozen parts, each then one display list. Only
+// plain single-texture triangle parts are merged; the branches, and so the
+// named parts (DRIVER, REARWING ...) and the selectors, stay as they are.
+static bool grMergeable(ssgEntity *e)
+{
+  cgrVtxTable *t = dynamic_cast<cgrVtxTable *>(e);
+  if (!t || t->getNumTexMaps() != 1 || t->isIndexed())
+    return false;
+  const GLenum ty = t->getPrimitiveType();
+  return ty == GL_TRIANGLES || ty == GL_TRIANGLE_FAN || ty == GL_POLYGON
+      || ty == GL_TRIANGLE_STRIP;
+}
+
+static bool grSameLook(cgrVtxTable *a, cgrVtxTable *b)
+{
+  cgrVtxTableCarPart *ca = dynamic_cast<cgrVtxTableCarPart *>(a);
+  cgrVtxTableCarPart *cb = dynamic_cast<cgrVtxTableCarPart *>(b);
+  if ((ca == 0) != (cb == 0) || (ca && ca->getCarIndex() != cb->getCarIndex()))
+    return false;
+  return a->getState() == b->getState() && a->getCullFace() == b->getCullFace()
+      && (a->getNumNormals() > 0) == (b->getNumNormals() > 0)
+      && (a->getNumTexCoords() > 0) == (b->getNumTexCoords() > 0);
+}
+
+// Append part t's triangles to the arrays (normals, colours made per vertex).
+static void grAppendTriangles(cgrVtxTable *t, ssgVertexArray *vl, ssgNormalArray *nl,
+                              ssgTexCoordArray *tl, ssgColourArray *cl)
+{
+  const int nv = t->getNumVertices();
+  const int nn = t->getNumNormals(), nt = t->getNumTexCoords(), nc = t->getNumColours();
+  static const sgVec4 white = { 1.0f, 1.0f, 1.0f, 1.0f };
+  const GLenum ty = t->getPrimitiveType();
+  const int ntri = (ty == GL_TRIANGLES) ? nv / 3 : (nv >= 3 ? nv - 2 : 0);
+  for (int k = 0; k < ntri; k++)
+  {
+    int v[3];
+    if (ty == GL_TRIANGLES)       { v[0] = 3*k; v[1] = 3*k + 1; v[2] = 3*k + 2; }
+    else if (ty == GL_TRIANGLE_STRIP)
+    {
+      // Every other triangle of a strip is wound the other way round.
+      if (k & 1) { v[0] = k + 1; v[1] = k; v[2] = k + 2; }
+      else       { v[0] = k; v[1] = k + 1; v[2] = k + 2; }
+    }
+    else                          { v[0] = 0; v[1] = k + 1; v[2] = k + 2; } // fan, polygon
+    for (int j = 0; j < 3; j++)
+    {
+      const int i = v[j];
+      vl->add(t->getVertex(i));
+      if (nn > 0) nl->add(t->getNormal(nn > 1 ? i : 0));
+      if (nt > 0) tl->add(t->getTexCoord(nt > 1 ? i : 0));
+      cl->add(nc > 0 ? t->getColour(nc > 1 ? i : 0) : (float *)white);
+    }
+  }
+}
+
+static int grMergeParts(ssgEntity *e)
+{
+  if (!e->isAKindOf(ssgTypeBranch()))
+    return 0;
+  ssgBranch *br = (ssgBranch *)e;
+  int merged = 0;
+  for (int i = 0; i < br->getNumKids(); i++)
+    merged += grMergeParts(br->getKid(i));
+
+  for (int i = 0; i < br->getNumKids(); i++)
+  {
+    if (!grMergeable(br->getKid(i)))
+      continue;
+    cgrVtxTable *first = (cgrVtxTable *)br->getKid(i);
+    int n = 1;
+    for (int j = i + 1; j < br->getNumKids(); j++)
+      if (grMergeable(br->getKid(j)) && grSameLook(first, (cgrVtxTable *)br->getKid(j)))
+        n++;
+    if (n < 2)
+      continue;
+
+    ssgVertexArray *vl = new ssgVertexArray;
+    ssgNormalArray *nl = first->getNumNormals() > 0 ? new ssgNormalArray : 0;
+    ssgTexCoordArray *tl = first->getNumTexCoords() > 0 ? new ssgTexCoordArray : 0;
+    ssgColourArray *cl = new ssgColourArray;
+    grAppendTriangles(first, vl, nl, tl, cl);
+    for (int j = i + 1; j < br->getNumKids(); )
+    {
+      ssgEntity *k = br->getKid(j);
+      if (grMergeable(k) && grSameLook(first, (cgrVtxTable *)k))
+      {
+        grAppendTriangles((cgrVtxTable *)k, vl, nl, tl, cl);
+        br->removeKid(j);
+        merged++;
+      }
+      else
+        j++;
+    }
+
+    cgrVtxTable *part;
+    cgrVtxTableCarPart *car = dynamic_cast<cgrVtxTableCarPart *>(first);
+    if (car)
+      part = new cgrVtxTableCarPart(1, car->getCarIndex(), GL_TRIANGLES, vl, nl, tl, 0, 0, 0, cl);
+    else
+      part = new cgrVtxTableTrackPart(1, GL_TRIANGLES, vl, nl, tl, 0, 0, 0, cl);
+    part->setState(first->getState());
+    part->setCullFace(first->getCullFace());
+    part->setName(first->getName());
+    br->replaceKid(i, part);
+  }
+  return merged;
+}
+
+static void grMergeModel(ssgEntity *model, const char *fname)
+{
+  const int n = grMergeParts(model);
+  GfLogTrace("%s: %d parts merged\n", fname, n);
+}
+
+// plib's stripifier splits every part of a model into many short triangle
+// strips, each its own leaf: ~900 draw calls per car, each one the driver
+// pays for (~7300 a frame with 8 cars). Without it a part stays one leaf,
+// compiled into one display list (grMakeDisplayLists); the GPU has room for
+// the few extra vertices. RACESIM_STRIPIFY=1: stripify as before.
+static bool grStripifyModels()
+{
+  const char *v = getenv("RACESIM_STRIPIFY");
+  return v && *v && *v != '0';
+}
+
 ssgEntity *grssgCarLoadAC3D ( const char *fname, const grssgLoaderOptions* options,int index )
 {
 
@@ -1335,8 +1463,10 @@ ssgEntity *grssgCarLoadAC3D ( const char *fname, const grssgLoaderOptions* optio
   {
     /*myssgFlatten(obj);*/
     ssgFlatten    ( obj ) ;
-    if (!usemultitex)
+    if (!usemultitex && grStripifyModels())
       ssgStripify   ( model ) ;
+    else if (!usemultitex)
+      grMergeModel  ( model, fname ) ;
   }
 
   carTrackRatioX = (t_xmax-t_xmin)/(shad_xmax-shad_xmin);
@@ -1372,8 +1502,10 @@ ssgEntity *grssgCarWheelLoadAC3D ( const char *fname, const grssgLoaderOptions* 
   {
     /*myssgFlatten(obj);*/
     ssgFlatten    ( obj ) ;
-    if (!usemultitex)
+    if (!usemultitex && grStripifyModels())
       ssgStripify   ( model ) ;
+    else if (!usemultitex)
+      grMergeModel  ( model, fname ) ;
   }
 
   return model ;
@@ -1404,8 +1536,10 @@ ssgEntity *grssgLoadAC3D ( const char *fname, const grssgLoaderOptions* options 
   if (!usegroup && !usestrip)
   {
     ssgFlatten    ( obj ) ;
-    if (!usemultitex)
+    if (!usemultitex && grStripifyModels())
       ssgStripify   ( model ) ;
+    else if (!usemultitex)
+      grMergeModel  ( model, fname ) ;
   }
 
   return model ;

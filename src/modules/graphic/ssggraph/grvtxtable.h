@@ -56,6 +56,10 @@ public:
   // be (or already is) compiled.
   virtual bool makeDisplayList() { return false; }
 
+  int getNumTexMaps() const { return _nTexMaps; }
+  // Drawn from an index list (strips), not straight from the arrays.
+  bool isIndexed() const { return _stripes || _indices; }
+
 protected:
 
   virtual void copy_from ( cgrVtxTable* src, int clone_flags = 0) ;
@@ -122,6 +126,8 @@ public:
   void draw_geometry_array () ;
 
   virtual bool makeDisplayList();
+
+  int getCarIndex() const { return _carIndex; }
 
 protected:
 
