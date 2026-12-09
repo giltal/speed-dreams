@@ -38,6 +38,10 @@
 
 static const size_t KB = 1024, MB = KB * KB;
 static const unsigned THUMBNAILS = 8;
+// Downloads at a time. "Download all" queues the whole catalogue (3.4 GB of
+// zips): each zip is deleted once installed, so only these few are ever on
+// disk at once, next to what is already installed.
+static const unsigned PARALLEL_DOWNLOADS = 2;
 
 DownloadsMenu::transfer::transfer(CURL *h, done f, sink *s) :
     h(h),
@@ -108,6 +112,20 @@ static int randname(std::string &name)
     }
 
     return 0;
+}
+
+// Downloaded zips and thumbnails; only this menu uses it.
+static void clean_tmpdir()
+{
+    const char *dir = GfLocalDir();
+
+    if (dir)
+    {
+        const std::string tmpdir = std::string(dir) + "/tmp";
+
+        if (portability::rmdir_r(tmpdir.c_str()))
+            GfLogError("rmdir_r %s failed\n", tmpdir.c_str());
+    }
 }
 
 static int tmppath(std::string &path)
@@ -262,7 +280,6 @@ void DownloadsMenu::on_filter()
     while (offset && offset >= d)
         offset -= THUMBNAILS;
 
-    GfuiEnable(hscr, download_all, GFUI_DISABLE);
     update_ui();
 }
 
@@ -273,9 +290,6 @@ void DownloadsMenu::on_category()
     while (offset && offset >= d)
         offset -= THUMBNAILS;
 
-    bool all = !strcmp(GfuiComboboxGetText(hscr, category), "All categories");
-
-    GfuiEnable(hscr, download_all, all ? GFUI_DISABLE : GFUI_ENABLE);
     update_ui();
 }
 
@@ -335,16 +349,28 @@ int DownloadsMenu::dispatch(const struct CURLMsg *m)
             std::string error;
             sink *s = t->s;
             CURLcode result = m->data.result;
+            bool asset = t->f == &DownloadsMenu::asset_fetched;
             int ret = 0;
 
             s->flush();
 
-            if (check(result, h, error)
-                || (this->*t->f)(result, h, s, error))
+            if (check(result, h, error))
+            {
+                GfuiLabelSetText(hscr, error_label, error.c_str());
+                ret = -1;
+
+                // asset_fetched is not called: put the entry back.
+                if (asset)
+                    abandon(static_cast<const writefile *>(s));
+            }
+            else if ((this->*t->f)(result, h, s, error))
             {
                 GfuiLabelSetText(hscr, error_label, error.c_str());
                 ret = -1;
             }
+
+            if (ret && asset)
+                batch_failed++;
 
             transfers.erase(t);
 
@@ -356,6 +382,13 @@ int DownloadsMenu::dispatch(const struct CURLMsg *m)
 
             curl_easy_cleanup(h);
             delete s;
+
+            if (asset)
+            {
+                start_queued();
+                update_ui();
+            }
+
             return ret;
         }
     }
@@ -590,19 +623,12 @@ void DownloadsMenu::process(thumbnail *t, entry *e)
     bool enable = false, show_progress = false, show_delete = false;
     float progress = 0.0f;
 
-    if (e->state == entry::init)
-    {
-        bool update;
+    // The thumbnail is fetched when the entry is first shown; its state may
+    // be known before (resolve, from "Download all").
+    if (e->thumbnail.empty() && fetch_thumbnail(e))
+        throw std::runtime_error("Failed to start thumbnail fetch");
 
-        if (fetch_thumbnail(e))
-            throw std::runtime_error("Failed to start thumbnail fetch");
-        else if (e->a.needs_update(update))
-            e->state = entry::download;
-        else if (update)
-            e->state = entry::update;
-        else
-            e->state = entry::done;
-    }
+    resolve(e);
 
     switch (e->state)
     {
@@ -663,6 +689,46 @@ void DownloadsMenu::update_ui()
     GfuiLabelSetText(hscr, cur_page, s);
     snprintf(s, sizeof s, "%d", npp);
     GfuiLabelSetText(hscr, npages, s);
+    update_status();
+}
+
+// One line above the buttons, so a download on another page (or the
+// whole catalogue) still shows that something is going on.
+void DownloadsMenu::update_status() const
+{
+    unsigned active = active_downloads(),
+        left = active + queue.size(),
+        finished = batch_total - left;
+    char s[128];
+
+    if (!batch_total)
+        *s = 0;
+    else if (left)
+    {
+        // The one being downloaded first, with its progress.
+        const entry *cur = nullptr;
+
+        for (const entry *e : entries)
+            if (e->state == entry::fetching && !e->data.empty())
+            {
+                cur = e;
+                break;
+            }
+
+        int n = snprintf(s, sizeof s, "Downloading %u of %u",
+            finished + 1, batch_total);
+
+        if (cur && n > 0 && size_t(n) < sizeof s)
+            snprintf(s + n, sizeof s - n, ": %s %d%%",
+                cur->a.name.c_str(), int(cur->progress));
+    }
+    else if (batch_failed)
+        snprintf(s, sizeof s, "Downloads finished, %u of %u failed",
+            batch_failed, batch_total);
+    else
+        snprintf(s, sizeof s, "Downloads finished (%u)", batch_total);
+
+    GfuiLabelSetText(hscr, status_label, s);
 }
 
 static std::unique_ptr<hash> alloc_hash(const std::string &type)
@@ -788,6 +854,12 @@ int DownloadsMenu::save(entry *e, const std::string &path,
     else
         e->state = entry::done;
 
+    // Installed: the zip is no longer needed. A whole-catalogue download
+    // would otherwise keep every zip (several GB) on the card.
+    if (remove(path.c_str()))
+        GfLogError("remove(3) %s: %s\n", path.c_str(), strerror(errno));
+
+    e->data.clear();
     return 0;
 
 failure:
@@ -980,16 +1052,21 @@ int DownloadsMenu::fetch_assets()
 
 int DownloadsMenu::progress(const pressedargs *p, float pt) const
 {
-    thumbnail *t = p->t;
     entry *e = p->e;
+    bool step = int(pt) != int(e->progress);
+
+    e->progress = pt;
 
     for (const auto &b : bargs)
-        if (t == b.first && e == b.second)
+        if (e == b.second)
         {
-            e->progress = pt;
-            t->progress(pt);
+            b.first->progress(pt);
             break;
         }
+
+    // The status line shows a percentage: refresh it once per percent.
+    if (step)
+        update_status();
 
     return 0;
 }
@@ -1010,33 +1087,121 @@ void DownloadsMenu::pressed(thumbnail *t)
         if (b.first != t)
             continue;
 
-        entry *e = b.second;
-        const Asset &a = e->a;
-        std::string path;
-
-        if (tmppath(path))
-        {
-            GfLogError("tmppath failed\n");
-            return;
-        }
-
-        pargs.push_back(pressedargs(this, t, e));
-
-        writefile *w = new writefile(path.c_str(), a.size, ::progress,
-            &pargs.back());
-
-        if (add(a.url.c_str(), &DownloadsMenu::asset_fetched, w, a.size))
-        {
-            GfLogError("add failed\n");
-            delete w;
-            return;
-        }
-
-        e->data = path;
-        e->state = entry::fetching;
+        download(b.second);
         update_ui();
         break;
     }
+}
+
+// init -> download / update / done, from what is installed.
+void DownloadsMenu::resolve(entry *e)
+{
+    if (e->state != entry::init)
+        return;
+
+    bool update;
+
+    if (e->a.needs_update(update))
+        e->state = entry::download;
+    else if (update)
+        e->state = entry::update;
+    else
+        e->state = entry::done;
+}
+
+// Queue an entry; it starts when one of PARALLEL_DOWNLOADS slots is free.
+void DownloadsMenu::download(entry *e)
+{
+    if (e->state == entry::fetching)
+        return;
+
+    if (queue.empty() && !active_downloads())
+        batch_total = batch_failed = 0;
+
+    e->state = entry::fetching;
+    e->progress = 0.0f;
+    batch_total++;
+    queue.push_back(e);
+    start_queued();
+}
+
+unsigned DownloadsMenu::active_downloads() const
+{
+    unsigned n = 0;
+
+    for (const transfer &t : transfers)
+        if (t.f == &DownloadsMenu::asset_fetched)
+            n++;
+
+    return n;
+}
+
+void DownloadsMenu::start_queued()
+{
+    while (!queue.empty() && active_downloads() < PARALLEL_DOWNLOADS)
+    {
+        entry *e = queue.front();
+
+        queue.pop_front();
+
+        if (start(e))
+        {
+            e->state = entry::download;
+            e->data.clear();
+            batch_failed++;
+        }
+    }
+}
+
+int DownloadsMenu::start(entry *e)
+{
+    const Asset &a = e->a;
+    std::string path;
+
+    if (tmppath(path))
+    {
+        GfLogError("tmppath failed\n");
+        return -1;
+    }
+
+    pargs.push_back(pressedargs(this, NULL, e));
+
+    writefile *w = new writefile(path.c_str(), a.size, ::progress,
+        &pargs.back());
+
+    if (add(a.url.c_str(), &DownloadsMenu::asset_fetched, w, a.size))
+    {
+        GfLogError("add failed\n");
+        delete w;
+        pargs.pop_back();
+        return -1;
+    }
+
+    e->data = path;
+    return 0;
+}
+
+// An asset transfer that failed before asset_fetched: drop its file and put
+// the entry back, so it can be downloaded again.
+void DownloadsMenu::abandon(const writefile *w)
+{
+    const pressedargs *pa = static_cast<const pressedargs *>(w->args);
+
+    for (entry *e : entries)
+        if (e->data == w->path)
+        {
+            remove(e->data.c_str());
+            e->state = entry::download;
+            e->data.clear();
+            break;
+        }
+
+    for (auto p = pargs.begin(); p != pargs.end(); p++)
+        if (*p == *pa)
+        {
+            pargs.erase(p);
+            break;
+        }
 }
 
 static void pressed(thumbnail *t, void *arg)
@@ -1128,28 +1293,20 @@ void DownloadsMenu::next_page()
 
 void DownloadsMenu::on_download_all()
 {
-    for (const barg &b : bargs)
+    // Every entry the filter and category show, on every page (with "All
+    // types" and "All categories": the whole catalogue).
+    for (entry *e : entries)
     {
-        const entry *e = b.second;
-        bool download;
+        if (!visible(e->a))
+            continue;
 
-        switch (e->state)
-        {
-            case entry::download:
-            case entry::update:
-                download = true;
-                break;
+        resolve(e);
 
-            case entry::init:
-            case entry::fetching:
-            case entry::done:
-                download = false;
-                break;
-        }
-
-        if (download && visible(e->a))
-            pressed(b.first);
+        if (e->state == entry::download || e->state == entry::update)
+            download(e);
     }
+
+    update_ui();
 }
 
 static void on_download_all(void *arg)
@@ -1177,6 +1334,8 @@ DownloadsMenu::DownloadsMenu(void *prevMenu) :
     hscr(GfuiScreenCreate()),
     prev(prevMenu),
     multi(curl_multi_init()),
+    batch_total(0),
+    batch_failed(0),
     offset(0)
 {
     if (!hscr)
@@ -1221,6 +1380,15 @@ DownloadsMenu::DownloadsMenu(void *prevMenu) :
     else if ((npages = GfuiMenuCreateLabelControl(hscr, param, "total pages")) < 0)
         throw std::runtime_error("GfuiMenuCreateLabelControl npages failed");
 
+    static const float status_color[] = {1.0f, 0.8f, 0.0f, 1.0f};
+
+    if ((status_label = GfuiLabelCreate(hscr, "", GFUI_FONT_SMALL, 0, 28,
+        640, GFUI_ALIGN_HC, 80, status_color)) < 0)
+        throw std::runtime_error("GfuiLabelCreate status failed");
+
+    // Leftovers from an earlier visit (or a crash).
+    clean_tmpdir();
+
     const char *filters[] =
     {
         "All types",
@@ -1247,7 +1415,6 @@ DownloadsMenu::DownloadsMenu(void *prevMenu) :
     GfuiMenuDefaultKeysAdd(hscr);
     GfuiAddKey(hscr, GFUIK_ESCAPE, "Back to previous menu", this,
         ::confirm_exit, NULL);
-    GfuiEnable(hscr, download_all, GFUI_DISABLE);
     GfuiScreenActivate(hscr);
     // This must be done after GfuiScreenActivate because this function
     // overwrites the recompute callback to a null pointer.
@@ -1276,6 +1443,7 @@ DownloadsMenu::~DownloadsMenu()
     }
 
     curl_multi_cleanup(multi);
+    clean_tmpdir();
     GfCars::reload();
     GfTracks::reload();
     GfRaceManagers::reload();

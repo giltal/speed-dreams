@@ -81,6 +81,13 @@ private:
     int asset_fetched(CURLcode result, CURL *h, const sink *s, std::string &e);
     int thumbnail_fetched(CURLcode result, CURL *h, const sink *s, std::string &e);
     int dispatch(const struct CURLMsg *m);
+    void resolve(entry *e);
+    void download(entry *e);
+    int start(entry *e);
+    void start_queued();
+    void abandon(const writefile *w);
+    unsigned active_downloads() const;
+    void update_status() const;
     void update_ui();
     bool visible(const Asset &a) const;
     void append(thumbnail *t, entry *e);
@@ -99,7 +106,12 @@ private:
     std::vector<thumbnail *> thumbnails;
     std::vector<barg> bargs;
     std::list<pressedargs> pargs;
-    int error_label, prev_arrow, next_arrow, filter, category, cur_page, npages,
+    // Downloads waiting for a free slot (shown as fetching, at 0%).
+    std::list<entry *> queue;
+    // Downloads started since the queue was last idle, and how many of them
+    // failed; shown in status_label.
+    unsigned batch_total, batch_failed;
+    int status_label, error_label, prev_arrow, next_arrow, filter, category, cur_page, npages,
         download_all;
     unsigned offset;
 };
