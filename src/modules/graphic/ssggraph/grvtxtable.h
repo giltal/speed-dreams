@@ -50,6 +50,12 @@ public:
 
   void draw_geometry_array();
 
+  // Compile the geometry into an OpenGL display list, drawn from then on
+  // instead of sending every vertex each frame (much less CPU work in the
+  // driver). Only for geometry that never changes: false if this part can't
+  // be (or already is) compiled.
+  virtual bool makeDisplayList() { return false; }
+
 protected:
 
   virtual void copy_from ( cgrVtxTable* src, int clone_flags = 0) ;
@@ -90,6 +96,8 @@ public:
   virtual void draw () ;
 
   void draw_geometry();
+
+  virtual bool makeDisplayList();
 };
 
 class cgrVtxTableCarPart : public cgrVtxTable
@@ -112,6 +120,8 @@ public:
 
   void draw_geometry () ;
   void draw_geometry_array () ;
+
+  virtual bool makeDisplayList();
 
 protected:
 

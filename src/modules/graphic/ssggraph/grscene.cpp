@@ -35,6 +35,7 @@
 #include "grloadac.h"
 #include "grutil.h"
 #include "grrain.h"
+#include "grvtxtable.h"	//cgrVtxTable
 
 namespace ssggraph {
 
@@ -265,6 +266,30 @@ grDrawScene()
     ssgCullAndDraw(TheScene);
     TRACE_GL("refresh: ssgCullAndDraw");
 }//grDrawScene
+
+// Compile the geometry loaded from the track's and the cars' models into
+// display lists (cgrVtxTable::makeDisplayList), under an entity: drawn with
+// one call each instead of one call per vertex every frame. The geometry the
+// renderer builds itself and changes (sky, brakes, smoke, skid marks) is not
+// a cgrVtxTable, so it is left alone. Returns the number of parts compiled.
+int
+grMakeDisplayLists(ssgEntity *entity)
+{
+    if (!entity)
+        return 0;
+
+    if (entity->isAKindOf(ssgTypeBranch()))
+    {
+        ssgBranch *branch = (ssgBranch *)entity;
+        int n = 0;
+        for (int i = 0; i < branch->getNumKids(); i++)
+            n += grMakeDisplayLists(branch->getKid(i));
+        return n;
+    }
+
+    cgrVtxTable *part = dynamic_cast<cgrVtxTable *>(entity);
+    return (part && part->makeDisplayList()) ? 1 : 0;
+}
 
 
 void

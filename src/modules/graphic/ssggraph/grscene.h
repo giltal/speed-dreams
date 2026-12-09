@@ -64,6 +64,7 @@ class cGrBackgroundCam;
 extern int  grInitScene(void);
 extern int  grLoadScene(tTrack *track);
 extern void grDrawScene();
+extern int  grMakeDisplayLists(ssgEntity *entity);
 extern void grShutdownScene(void);
 extern void grCustomizePits(void);
 extern void grLoadPitsIndicator(tdble x,tdble y, tdble z, char *buf, int Pitind);

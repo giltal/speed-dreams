@@ -955,6 +955,16 @@ initCars(tSituation *s)
     //Write back to file
     GfParmWriteFile(NULL, grHandle, "Graph");
 
+    // The track, the pits and the cars are loaded: compile their static
+    // geometry into display lists (RACESIM_NO_DLIST=1: don't, to compare).
+    const char *noDList = getenv("RACESIM_NO_DLIST");
+    if (!(noDList && *noDList && *noDList != '0'))
+    {
+        const double t0 = GfTimeClock();
+        const int n = grMakeDisplayLists(TheScene);
+        GfLogInfo("Display lists: %d parts compiled in %.2f s\n", n, GfTimeClock() - t0);
+    }
+
     TRACE_GL("initCars: end");
 
     // Initialize other stuff.

@@ -297,6 +297,36 @@ cgrVtxTableTrackPart::cgrVtxTableTrackPart(int nTexMaps,
 	//GfLogDebug("cgrVtxTableTrackPart@%p(...)\n", this);
 }
 
+bool cgrVtxTableTrackPart::makeDisplayList ()
+{
+#ifdef _SSG_USE_DLIST
+	if (dlist)
+		return false;
+
+	// The same geometry draw() sends (after the part's state).
+	const int list = glGenLists(1);
+	if (!list)
+		return false;
+	glNewList(list, GL_COMPILE);
+	if (!_stripes)
+	{
+		if (_nTexMaps == 1)
+			ssgVtxTable::draw_geometry ();
+		else
+			draw_geometry();
+	}
+	else
+	{
+		draw_geometry_array();
+	}
+	glEndList();
+	dlist = list;
+	return true;
+#else
+	return false;
+#endif
+}
+
 void cgrVtxTableTrackPart::draw ()
 {
 	if (!preDraw())
@@ -430,6 +460,30 @@ cgrVtxTableCarPart::cgrVtxTableCarPart(int nTexMaps, int carIndex,
 
 {
 	//GfLogDebug("cgrVtxTableCarPart@%p(car=%d ...)\n", this, carIndex);
+}
+
+bool cgrVtxTableCarPart::makeDisplayList ()
+{
+#ifdef _SSG_USE_DLIST
+	// Several texture maps: the reflections move with the car each frame
+	// (texture matrices set in draw_geometry), so not this part.
+	if (dlist || _nTexMaps != 1)
+		return false;
+
+	const int list = glGenLists(1);
+	if (!list)
+		return false;
+	glNewList(list, GL_COMPILE);
+	if (!_stripes)
+		ssgVtxTable::draw_geometry ();
+	else
+		cgrVtxTable::draw_geometry_array();
+	glEndList();
+	dlist = list;
+	return true;
+#else
+	return false;
+#endif
 }
 
 void cgrVtxTableCarPart::draw ()
