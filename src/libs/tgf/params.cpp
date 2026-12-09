@@ -1797,12 +1797,6 @@ GfParmWriteFile (const char *file, void *parmHandle, const char *name)
     }
     }
 
-    fout = safeFOpen(file, "wb");
-    if (!fout) {
-    GfLogError ("GfParmWriteFile: fopen (%s, \"wb\") failed\n", file);
-    return 1;
-    }
-
     if (name) {
     FREEZ (conf->name);
     conf->name = strdup (name);
@@ -1812,11 +1806,40 @@ GfParmWriteFile (const char *file, void *parmHandle, const char *name)
     handle->outCtrl.curSection = NULL;
     handle->outCtrl.curParam = NULL;
 
+    std::string content;
     while (xmlGetOuputLine (handle, line, sizeof (line))) {
-    fputs (line, fout);
+    content.append (line);
     }
 
-    fclose (fout);
+    // The file already says exactly this (the robots, for one, write their
+    // settings at every start): leave it. On an SD card a rewrite can wait
+    // seconds for the ext4 journal, and wears the card for nothing.
+    FILE *fin = fopen (file, "rb");
+    if (fin) {
+    std::string old;
+    char buf[8192];
+    size_t n;
+    while ((n = fread (buf, 1, sizeof (buf), fin)) > 0 && old.size () <= content.size ()) {
+        old.append (buf, n);
+    }
+    fclose (fin);
+    if (old == content) {
+        GfLogTrace ("Unchanged %s (%p)\n", file, parmHandle);
+        return 0;
+    }
+    }
+
+    fout = safeFOpen(file, "wb");
+    if (!fout) {
+    GfLogError ("GfParmWriteFile: fopen (%s, \"wb\") failed\n", file);
+    return 1;
+    }
+
+    const bool ok = fwrite (content.data (), 1, content.size (), fout) == content.size ();
+    if (fclose (fout) != 0 || !ok) {
+    GfLogError ("GfParmWriteFile: write (%s) failed\n", file);
+    return 1;
+    }
 
     GfLogTrace ("Wrote %s (%p)\n", file, parmHandle);
 

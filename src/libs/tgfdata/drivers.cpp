@@ -242,9 +242,10 @@ int GfDrivers::extract_driver(const std::string &dir, void *args) const
         GfLogError("Failed to read %s\n", p);
         goto end;
     }
-    else if (GfDrivers::rename(dir, d.tmpdir))
-        goto end;
 
+    // Moved (if at all) by extract, once all are known.
+    d.orig = ::strtoul(name.c_str(), nullptr, 10);
+    d.dir = dir;
     drivers->push_back(d);
     ret = 0;
 
@@ -273,6 +274,26 @@ int GfDrivers::extract(const std::string &dir, void *args) const
     {
         GfLogError("%s: failed to extract driver parameters\n", d);
         return -1;
+    }
+
+    // Number them 0, 1, 2 ... in the order they had: a driver keeps its
+    // index, and its directory, unless one before it was removed. (Upstream
+    // moved every driver to a random temporary directory and numbered them
+    // in directory-listing order: the AI drivers were shuffled at each start,
+    // and each start renamed all their directories and rewrote the robots'
+    // settings -- seconds of SD card writes before the menu.)
+    std::sort(drivers.begin(), drivers.end(),
+        [](const GfXMLDriver &a, const GfXMLDriver &b) { return a.orig < b.orig; });
+
+    for (size_t i = 0; i < drivers.size(); i++)
+    {
+        GfXMLDriver &drv = drivers[i];
+
+        drv.index = i;
+
+        // Out of the way first: its new index may still be another's.
+        if (drv.orig != drv.index && GfDrivers::rename(drv.dir, drv.tmpdir))
+            return -1;
     }
 
     GfXMLDriversMap *map = static_cast<GfXMLDriversMap *>(args);
@@ -496,6 +517,9 @@ int GfDrivers::sort(const std::string &dir, void *args) const
 
     for (const auto &d: map->at(dir))
     {
+        if (d.tmpdir.empty())
+            continue; // Already at its index.
+
         std::string newdir = dir + std::to_string(d.index) + '/';
         const char *old = d.tmpdir.c_str(), *newd = newdir.c_str();
 

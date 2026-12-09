@@ -138,7 +138,9 @@ public:
 	};
 
 	unsigned index;
-	std::string tmpdir;
+	unsigned orig = 0; // The index it had (its directory's name).
+	std::string dir; // That directory.
+	std::string tmpdir; // Set while it moves to a new index.
 	std::map<std::string, attr> map;
 };
 
