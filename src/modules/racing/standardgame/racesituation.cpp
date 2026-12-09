@@ -23,6 +23,8 @@
 #include <cstdlib>
 #include <sstream>
 #include <iomanip>
+#include <cstdio>
+#include <ctime>
 
 #ifdef THIRD_PARTY_SQLITE3
 #include <sqlite3.h>
@@ -183,6 +185,21 @@ void ReSituation::setPitCommand(int nCarIndex, const tCarPitCmd *pPitCmd)
 
 // The race situation updater class ==================================================
 
+// Benchmarks: RACESIM_SIMLOG=<file> writes one line per graphics frame: the
+// monotonic clock and the simulation time (s), then the time spent in the
+// robots (AI drivers) and in the physics during the frame (ms), and the
+// number of simulation steps.
+static FILE *reSimLog = NULL;
+static bool reSimLogChecked = false;
+static double reRobotsMs = 0, rePhysicsMs = 0;
+
+static double reNowMs()
+{
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return ts.tv_sec * 1e3 + ts.tv_nsec * 1e-6;
+}
+
 // Index of the CPU to use for thread affinity if any and if there are at least 2 ones.
 static const int NUserInterfaceCPUId = 0;
 static const int NSituationUpdaterCPUId = 1;
@@ -265,6 +282,7 @@ void ReSituationUpdater::runOneStep(double deltaTimeIncrement)
     } else
         s->accelTime = s->currentTime;
 
+    const double tRobots0 = reNowMs();
     GfProfStartProfile("rbDrive*");
     GfSchedBeginEvent("raceupdate", "robots");
     if ((s->currentTime - pCurrReInfo->_reLastRobTime) >= RCM_MAX_DT_ROBOTS) {
@@ -288,11 +306,13 @@ void ReSituationUpdater::runOneStep(double deltaTimeIncrement)
     }
     GfSchedEndEvent("raceupdate", "robots");
     GfProfStopProfile("rbDrive*");
+    reRobotsMs += reNowMs() - tRobots0;
 
 
     if (NetGetNetwork())
         ReNetworkOneStep();
 
+    const double tPhysics0 = reNowMs();
     GfProfStartProfile("physicsEngine.update*");
     GfSchedBeginEvent("raceupdate", "physics");
     RePhysicsEngine().updateSituation(s, deltaTimeIncrement);
@@ -302,6 +322,7 @@ void ReSituationUpdater::runOneStep(double deltaTimeIncrement)
 
     GfSchedEndEvent("raceupdate", "physics");
     GfProfStopProfile("physicsEngine.update*");
+    rePhysicsMs += reNowMs() - tPhysics0;
 
     ReCarsSortCars();
 
@@ -874,12 +895,25 @@ void ReSituationUpdater::computeCurrentStep()
 
     tRmInfo* pCurrReInfo = ReSituation::self().data();
 
+    if (!reSimLogChecked)
+    {
+        reSimLogChecked = true;
+        const char *path = getenv("RACESIM_SIMLOG");
+        if (path && *path && (reSimLog = fopen(path, "w")))
+            fputs("wall,sim,robots_ms,physics_ms,steps\n", reSimLog);
+    }
+    const double tStep0 = reNowMs();
+    reRobotsMs = rePhysicsMs = 0;
+    int nSteps = 0;
+
     // Stable but slowed-down frame rate mode.
     if (_fOutputTick > 0)
     {
         while ((pCurrReInfo->_reCurTime - _fLastOutputTime) < _fOutputTick)
-
+        {
             runOneStep(_fSimuTick);
+            nSteps++;
+        }
 
         _fLastOutputTime = pCurrReInfo->_reCurTime;
     }
@@ -890,8 +924,15 @@ void ReSituationUpdater::computeCurrentStep()
         const double t = GfTimeClock();
 
         while (pCurrReInfo->_reRunning && ((t - pCurrReInfo->_reCurTime) > RCM_MAX_DT_SIMU))
+        {
             runOneStep(_fSimuTick);
+            nSteps++;
+        }
     }
+
+    if (reSimLog)
+        fprintf(reSimLog, "%.6f,%.4f,%.3f,%.3f,%d\n", tStep0 * 1e-3,
+                pCurrReInfo->s->currentTime, reRobotsMs, rePhysicsMs, nSteps);
 
     GfProfStopProfile("reOneStep*");
 

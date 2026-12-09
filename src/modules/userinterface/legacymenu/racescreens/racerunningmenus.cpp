@@ -37,6 +37,16 @@
 #include "legacymenu.h"
 #include "racescreens.h"
 
+#include <cstdio>
+#include <cstdlib>
+
+// Benchmarks: RACESIM_FRAMEPROF=<file> writes one line per race frame: the
+// monotonic clock (s) and the time (ms) spent on the simulation step, the 3D
+// view, the sound, the 2D menu layer and the buffer swap (legacymenu.cpp).
+extern double lmGraphicsMs, lmSoundMs;
+extern double lmNowMs();
+static FILE *rmFrameProf = NULL;
+static bool rmFrameProfChecked = false;
 
 static void	*rmScreenHandle = 0;
 static int	rmPauseId;
@@ -327,6 +337,15 @@ rmRedisplay()
 		LmRaceEngine().outData()->_displayMode == RM_DISP_MODE_NORMAL
 		&& !bPitRequested && LegacyMenu::self().graphicsEngine();
 
+	if (!rmFrameProfChecked)
+	{
+		rmFrameProfChecked = true;
+		const char *path = getenv("RACESIM_FRAMEPROF");
+		if (path && *path && (rmFrameProf = fopen(path, "w")))
+			fputs("wall,graphics_ms,sound_ms,menu_ms,swap_ms\n", rmFrameProf);
+	}
+	lmGraphicsMs = lmSoundMs = 0;
+
 	if (bUpdateGraphics)
 	{
 		//GfSchedBeginEvent("raceupdate", "graphics");
@@ -339,12 +358,17 @@ rmRedisplay()
 
 	// Redraw the menu part of the GUI
 	// (always necessary if the graphics were redrawn first).
+	const double tMenu0 = lmNowMs();
 	if (bUpdateGraphics || rmbMenuChanged)
 		GfuiRedraw();
 
 	// Really do the display work.
+	const double tSwap0 = lmNowMs();
 	if (bUpdateGraphics || rmbMenuChanged)
 		GfuiSwapBuffers();
+	if (rmFrameProf)
+		fprintf(rmFrameProf, "%.6f,%.3f,%.3f,%.3f,%.3f\n", tMenu0 * 1e-3,
+				lmGraphicsMs, lmSoundMs, tSwap0 - tMenu0, lmNowMs() - tSwap0);
 
 	// The menu changes has now been taken into account.
 	rmbMenuChanged = false;

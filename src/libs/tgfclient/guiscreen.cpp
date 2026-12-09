@@ -77,6 +77,20 @@ static int GfScrCenX;
 static int GfScrCenY;
 static SDL_GLContext GLContext = NULL;
 
+// Benchmarks: RACESIM_SWAP_INTERVAL=0 asks for no vsync, so a frame rate
+// above the display's refresh rate shows how much headroom is left.
+static void gfScrApplySwapInterval()
+{
+    const char *env = getenv("RACESIM_SWAP_INTERVAL");
+    if (!env || !*env)
+        return;
+    const int n = atoi(env);
+    if (SDL_GL_SetSwapInterval(n) != 0)
+        GfLogWarning("SDL_GL_SetSwapInterval(%d) failed: %s\n", n, SDL_GetError());
+    else
+        GfLogInfo("Swap interval: %d (RACESIM_SWAP_INTERVAL)\n", SDL_GL_GetSwapInterval());
+}
+
 static int GfScrNumDisplays = 0;
 static int GfScrStartDisplayId = 0;
 
@@ -393,6 +407,7 @@ SDL_Surface* gfScrCreateWindow(int nWinWidth, int nWinHeight, int nTotalDepth,in
         GfLogError("SDL_GL_CreateContext failed: %s\n", SDL_GetError());
         return nullptr;
     }
+    gfScrApplySwapInterval();
 
     // If specified, try best possible settings.
     PScreenSurface = SDL_CreateRGBSurface(0, nWinWidth, nWinHeight, nTotalDepth,
@@ -1166,6 +1181,7 @@ bool GfScrCreateMenuWindow()
     else
     {
         SDL_GL_MakeCurrent(GfuiWindow,GLContext);
+        gfScrApplySwapInterval();
     }
     return true;
 }

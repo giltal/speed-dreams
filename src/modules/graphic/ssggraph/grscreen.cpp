@@ -37,6 +37,11 @@ static char buf[1024];
 static char path[1024];
 static char path2[1024];
 
+// Benchmarks (grmain.cpp logs them): time per frame (ms) in the cars' update
+// (grDrawCar), the background and sky, the scene (cull and draw) and the board.
+extern double grProfMs[4];
+extern double grNowMs();
+
 cGrScreen::cGrScreen(int myid)
 {
     id = myid;
@@ -338,10 +343,13 @@ void cGrScreen::camDraw(tSituation *s)
     if (dispCam != mirrorCam)
         qsort(cars, s->_ncars, sizeof(tCarElt*), compareCars);
 
+    double tp = grNowMs();
     for (int i = 0; i < s->_ncars; i++)
     {
         grDrawCar(s, cars[i], curCar, dispCam->getDrawCurrent(), dispCam->getDrawDriver(), s->currentTime, dispCam);
     }
+    grProfMs[0] += grNowMs() - tp;
+    tp = grNowMs();
 
     GfProfStopProfile("grDrawCar*");
 
@@ -368,8 +376,12 @@ void cGrScreen::camDraw(tSituation *s)
         grPostDrawSky();
     }
 
+    grProfMs[1] += grNowMs() - tp;
+    tp = grNowMs();
+
     // Draw the rest of the scene (track, buildings, landscape, cars, ...)
     grDrawScene();
+    grProfMs[2] += grNowMs() - tp;
 
     GfProfStopProfile("grDrawScene*");
 
@@ -474,6 +486,7 @@ void cGrScreen::update(tSituation *s, const cGrFrameInfo* frameInfo)
     GfProfStopProfile("boardCam*");
 
     GfProfStartProfile("grDisp**");
+    const double tb = grNowMs();
     glDisable(GL_TEXTURE_2D);
 
     TRACE_GL("cGrScreen::update glDisable(GL_DEPTH_TEST)");
@@ -489,6 +502,7 @@ void cGrScreen::update(tSituation *s, const cGrFrameInfo* frameInfo)
                         grNbActiveScreens > 1 && grGetCurrentScreen() == this);
     }
     TRACE_GL("cGrScreen::update display boards");
+    grProfMs[3] += grNowMs() - tb;
 
     GfProfStopProfile("grDisp**");
 }

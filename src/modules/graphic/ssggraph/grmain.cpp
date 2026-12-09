@@ -18,6 +18,13 @@
 
 #include <portability.h>
 
+#include <cstdio>
+#include <cstdlib>
+#include <ctime>
+#ifndef _WIN32
+#include <unistd.h>
+#endif
+
 #ifdef _WIN32
 #include <GL/gl.h>
 #include <GL/glext.h>
@@ -71,6 +78,7 @@ tdble grLodFactorValue = 1.0;
 static cGrFrameInfo frameInfo;
 static double fFPSPrevInstTime;   // Last "instant" FPS refresh time
 static unsigned nFPSTotalSeconds; // Total duration since initView
+static void grFrameLogOpen(); // (benchmarks: see refresh)
 
 // Mouse coords graphics backend to screen ratios.
 static float fMouseRatioX, fMouseRatioY;
@@ -682,6 +690,7 @@ initView(int x, int y, int width, int height, int /* flag */, void *screen)
     frameInfo.nTotalFrames = 0;
     fFPSPrevInstTime = GfTimeClock();
     nFPSTotalSeconds = 0;
+    grFrameLogOpen();
 
     // Create the screens and initialize each board.
     for (i = 0; i < GR_NB_MAX_SCREEN; i++) {
@@ -737,12 +746,76 @@ initView(int x, int y, int width, int height, int /* flag */, void *screen)
 }
 
 
+// Benchmarks: time per frame in the pieces of the drawing (grscreen.cpp).
+double grProfMs[4] = { 0, 0, 0, 0 };
+
+double grNowMs()
+{
+#ifndef _WIN32
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return ts.tv_sec * 1e3 + ts.tv_nsec * 1e-6;
+#else
+    return GfTimeClock() * 1e3;
+#endif
+}
+
+#ifndef _WIN32
+// Benchmarks: RACESIM_FPSLOG=<file> writes one line per frame: the
+// monotonic wall-clock time and the simulation time, both in seconds, then
+// the previous frame's drawing time in the cars' update, the background and
+// sky, the scene and the board (ms).
+// RACESIM_BENCH_END=<s>: quit the game once the simulation time reaches it.
+static FILE *grFrameLog = NULL;
+static double grBenchEnd = -1.0;
+
+static void grFrameLogOpen()
+{
+    const char *path = getenv("RACESIM_FPSLOG");
+    if (path && *path && !grFrameLog)
+    {
+        grFrameLog = fopen(path, "w");
+        if (grFrameLog)
+            fputs("wall,sim,cars_ms,sky_ms,scene_ms,board_ms\n", grFrameLog);
+        else
+            GfLogWarning("Cannot write the frame log %s\n", path);
+    }
+    const char *end = getenv("RACESIM_BENCH_END");
+    grBenchEnd = (end && *end) ? atof(end) : -1.0;
+}
+
+static void grFrameLogFrame(const tSituation *s)
+{
+    if (grFrameLog)
+    {
+        struct timespec ts;
+        clock_gettime(CLOCK_MONOTONIC, &ts);
+        // (The pieces are the previous frame's: this runs before drawing.)
+        fprintf(grFrameLog, "%.6f,%.4f,%.3f,%.3f,%.3f,%.3f\n",
+                ts.tv_sec + ts.tv_nsec * 1e-9, s->currentTime,
+                grProfMs[0], grProfMs[1], grProfMs[2], grProfMs[3]);
+    }
+    grProfMs[0] = grProfMs[1] = grProfMs[2] = grProfMs[3] = 0;
+    if (grBenchEnd > 0 && s->currentTime >= grBenchEnd)
+    {
+        GfLogInfo("Benchmark: simulation time %.1f s reached, quitting\n", grBenchEnd);
+        fflush(NULL); // (the frame log and the game's log)
+        _exit(0);
+    }
+}
+#else
+static void grFrameLogOpen() {}
+static void grFrameLogFrame(const tSituation *) {}
+#endif
+
 int
 refresh(tSituation *s)
 {
     int	i;
 
     GfProfStartProfile("refresh");
+
+    grFrameLogFrame(s);
 
     // Compute FPS indicators every second.
     frameInfo.nInstFrames++;

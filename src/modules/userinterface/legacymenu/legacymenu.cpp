@@ -41,6 +41,18 @@
 #include "legacymenu.h"
 #include "displayconfig.h"
 
+#include <ctime>
+
+// Benchmarks: the time the last frame spent drawing the 3D view and updating
+// the sound (ms); racerunningmenus.cpp logs them (RACESIM_FRAMEPROF).
+double lmGraphicsMs = 0, lmSoundMs = 0;
+
+double lmNowMs()
+{
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return ts.tv_sec * 1e3 + ts.tv_nsec * 1e-6;
+}
 
 // The LegacyMenu singleton.
 LegacyMenu* LegacyMenu::_pSelf = 0;
@@ -703,12 +715,17 @@ void LegacyMenu::redrawGraphicsView(struct Situation* pSituation)
         return;
 
     // Update graphics view.
+    const double t0 = lmNowMs();
     _piGraphicsEngine->redrawView(pSituation);
+    const double t1 = lmNowMs();
 
     // Update sound "view".
     Camera* pCam = _piGraphicsEngine->getCurCam();
     _piSoundEngine->refresh(pSituation, pCam);
     delete pCam;
+
+    lmGraphicsMs = t1 - t0;
+    lmSoundMs = lmNowMs() - t1;
 }
 
 void LegacyMenu::shutdownSound()
