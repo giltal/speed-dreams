@@ -51,6 +51,21 @@ static bool gfScrIsKmsdrm()
     return pszDriver && SDL_strcasecmp(pszDriver, "KMSDRM") == 0;
 }
 
+// The display's bounds. On KMSDRM SDL_GetDisplayBounds has the size of the
+// mode the window was created with, not the desktop's: comparing with it made
+// every size but the desktop's come up in the desktop's mode.
+static int gfScrGetDesktopBounds(int nDisplay, SDL_Rect *bounds)
+{
+    const int nRes = SDL_GetDisplayBounds(nDisplay, bounds);
+    SDL_DisplayMode mode;
+    if (nRes == 0 && gfScrIsKmsdrm() && SDL_GetDesktopDisplayMode(nDisplay, &mode) == 0)
+    {
+        bounds->w = mode.w;
+        bounds->h = mode.h;
+    }
+    return nRes;
+}
+
 // The resizable functions.
 bool GfScrInitSDL2();
 bool GfScrGetResizable();
@@ -423,7 +438,7 @@ SDL_Surface* gfScrCreateWindow(int nWinWidth, int nWinHeight, int nTotalDepth,in
         SDL_Rect bounds;
 
         /* Work around SDL2 bug */
-        if (SDL_GetDisplayBounds(GfScrStartDisplayId, &bounds) == 0) {
+        if (gfScrGetDesktopBounds(GfScrStartDisplayId, &bounds) == 0) {
             if (bounds.w == nWinWidth && bounds.h == nWinHeight)
                 SDL_SetWindowFullscreen(GfuiWindow, SDL_WINDOW_FULLSCREEN_DESKTOP);
             else SDL_SetWindowFullscreen(GfuiWindow, SDL_WINDOW_FULLSCREEN);
@@ -569,8 +584,13 @@ bool GfScrInitSDL2(int nWinWidth, int nWinHeight, int nFullScreen)
         if (!SDL_GetClosestDisplayMode(GfScrStartDisplayId, &wanted, &got)
             || got.w != nWinWidth || got.h != nWinHeight)
         {
-            wanted.w = 1920;
-            wanted.h = 1080;
+            // RACESIM_DEFAULT_SIZE=<w>x<h>: another default (a slower GPU).
+            const char *pszSize = getenv("RACESIM_DEFAULT_SIZE");
+            if (!pszSize || sscanf(pszSize, "%dx%d", &wanted.w, &wanted.h) != 2)
+            {
+                wanted.w = 1920;
+                wanted.h = 1080;
+            }
             if (SDL_GetClosestDisplayMode(GfScrStartDisplayId, &wanted, &got))
             {
                 nWinWidth = got.w;
@@ -940,7 +960,7 @@ bool GfScrToggleFullScreen()
         SDL_Rect bounds;
 
         /* Work around SDL2 bug */
-        if (SDL_GetDisplayBounds(GfScrStartDisplayId, &bounds) == 0) {
+        if (gfScrGetDesktopBounds(GfScrStartDisplayId, &bounds) == 0) {
             if (bounds.w == GfScrWidth && bounds.h == GfScrHeight)
                 SDL_SetWindowFullscreen(GfuiWindow, SDL_WINDOW_FULLSCREEN_DESKTOP);
             else SDL_SetWindowFullscreen(GfuiWindow, SDL_WINDOW_FULLSCREEN);
