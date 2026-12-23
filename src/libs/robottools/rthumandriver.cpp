@@ -2537,6 +2537,12 @@ void HumanDriver::human_prefs(const int robot_index, int player_index)
             cmdCtrl[CMD_RIGHTSTEER].pow = 1;
             cmdCtrl[CMD_RIGHTSTEER].deadZone = 0;
 
+            // The shipped sensitivity (0.6) is a curve for a thumb stick: it
+            // softens small movements, which makes a wheel feel slow. A wheel
+            // steers in proportion (1.0); a value the player set is kept.
+            if (fabs(cmdCtrl[CMD_LEFTSTEER].sens - 0.6f) < 0.001f)
+                cmdCtrl[CMD_LEFTSTEER].sens = cmdCtrl[CMD_RIGHTSTEER].sens = 1.0f;
+
             const struct { int cmd; int axis; } pedals[] = {
                 { CMD_THROTTLE, 2 }, { CMD_BRAKE, 3 } };
             for (int p = 0; p < 2; p++)
