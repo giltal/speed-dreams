@@ -272,13 +272,32 @@ static ssgState *get_simple_state ( _ssgMaterial *mat )
   else
   {
       st->disable ( GL_BLEND ) ;
+      // Say so: left "don't care", PLIB keeps alpha testing on from the last
+      // tree or translucent object drawn, and on tile-based GPUs (PowerVR,
+      // Mali) an alpha-tested draw loses hidden surface removal -- every
+      // opaque wall and road was shaded layer by layer. Trees below turn it
+      // back on.
+      st->disable ( GL_ALPHA_TEST ) ;
       st->setOpaque () ;
   }
 
   if (current_tfname)
   {
-      st->setTexture( current_options->createTexture(current_tfname) ) ;
+      ssgTexture *tex = current_options->createTexture(current_tfname);
+      st->setTexture( tex ) ;
       st->enable( GL_TEXTURE_2D ) ;
+
+      // Car and wheel surfaces are blended above so that see-through texels
+      // (grilles, decals, cut-outs) show what is behind them. A solid
+      // texture needs no blending, and a blended surface hides nothing on a
+      // tile-based GPU: in the cockpit view the whole interior and the
+      // scenery behind it were shaded, ~19 ms a frame on the A733.
+      if ((isacar || isawheel) && !isawindow && mat->rgb[3] >= 0.99
+          && tex && !tex->hasAlpha())
+      {
+          st->disable ( GL_BLEND ) ;
+          st->disable ( GL_ALPHA_TEST ) ;
+      }
 
       if (strstr(current_tfname,"tree")
           || strstr(current_tfname,"trans-")
@@ -311,6 +330,7 @@ static cgrMultiTexState *get_multi_texture_state
     cgrMultiTexState *st = grStateFactory->getMultiTexState(fnTexScheme);
 
     st->disable(GL_BLEND);
+    st->disable(GL_ALPHA_TEST); // see get_simple_state; trees re-enable it
     st->setOpaque();
 
     if (name)

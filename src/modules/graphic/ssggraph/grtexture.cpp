@@ -430,6 +430,18 @@ void doAnisotropicFiltering(){
     }
 }
 
+// True if any texel of an RGBA image is not fully opaque. The PNG and JPEG
+// loaders always hand back RGBA, so "has an alpha channel" says nothing; this
+// is what tells a see-through texture (grille, decal, tree) from a solid one.
+static bool grHasTranslucentTexels(const GLubyte *tex, int w, int h)
+{
+    const size_t n = (size_t)w * (size_t)h;
+    for (size_t i = 0; i < n; i++)
+        if (tex[i * 4 + 3] != 255)
+            return true;
+    return false;
+}
+
 bool grLoadPngTexture (const char *fname, ssgTextureInfo* info)
 {
     GLubyte *tex;
@@ -447,7 +459,7 @@ bool grLoadPngTexture (const char *fname, ssgTextureInfo* info)
         info -> width  = w;
         info -> height = h;
         info -> depth  = 4;
-        info -> alpha  = true;
+        info -> alpha  = grHasTranslucentTexels(tex, w, h);
     }
 
     TRACE_GL("Load: loadPngTexture stop");
@@ -491,7 +503,7 @@ bool grLoadJpegTexture (const char *fname, ssgTextureInfo* info)
         info -> width  = w;
         info -> height = h;
         info -> depth  = 4;
-        info -> alpha  = true;
+        info -> alpha  = false;	// JPEG has no alpha channel
     }
 
     TRACE_GL("Load: loadJpegTexture stop");
