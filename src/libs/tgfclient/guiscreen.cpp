@@ -51,6 +51,12 @@ static bool gfScrIsKmsdrm()
     return pszDriver && SDL_strcasecmp(pszDriver, "KMSDRM") == 0;
 }
 
+// No windows here: only the display's own modes can be chosen.
+bool GfScrIsFullScreenOnly()
+{
+    return gfScrIsKmsdrm();
+}
+
 // The display's bounds. On KMSDRM SDL_GetDisplayBounds has the size of the
 // mode the window was created with, not the desktop's: comparing with it made
 // every size but the desktop's come up in the desktop's mode.
@@ -453,6 +459,72 @@ int GfScrGetAttachedDisplays()
     return nDisplays;
 }
 
+// End the test of new screen specs, if any: keep or drop them.
+static void gfScrEndSpecsTest()
+{
+    // If there's an 'in-test' screen properties section in the config file,
+    // * if the test state is 'to do', do nothing (will be taken care of in next GfScrInit),
+    // * if the test state is 'in progress', validate the new screen properties,
+    // * if the test state is 'failed', revert to the validated screen properties.
+    void* hparmScreen = GfParmReadFileLocal(GFSCR_CONF_FILE, GFPARM_RMODE_STD);
+
+    if (GfParmExistsSection(hparmScreen, GFSCR_SECT_INTESTPROPS))
+    {
+        if (std::string(GfParmGetStr(hparmScreen, GFSCR_SECT_INTESTPROPS, GFSCR_ATT_TESTSTATE,
+                                     GFSCR_VAL_INPROGRESS)) == GFSCR_VAL_INPROGRESS)
+        {
+            GfLogInfo("Validating new screen specs (test was successful).\n");
+
+            // Copy the 'in test' props to the 'validated' ones.
+            GfParmSetNum(hparmScreen, GFSCR_SECT_VALIDPROPS, GFSCR_ATT_WIN_X, 0,
+                         GfParmGetNum(hparmScreen, GFSCR_SECT_INTESTPROPS, GFSCR_ATT_WIN_X, 0, 800));
+            GfParmSetNum(hparmScreen, GFSCR_SECT_VALIDPROPS, GFSCR_ATT_WIN_Y, 0,
+                         GfParmGetNum(hparmScreen, GFSCR_SECT_INTESTPROPS, GFSCR_ATT_WIN_Y, 0, 600));
+            GfParmSetNum(hparmScreen, GFSCR_SECT_VALIDPROPS, GFSCR_ATT_BPP, 0,
+                         GfParmGetNum(hparmScreen, GFSCR_SECT_INTESTPROPS, GFSCR_ATT_BPP, 0, 32));
+            GfParmSetNum(hparmScreen, GFSCR_SECT_VALIDPROPS, GFSCR_ATT_STARTUPDISPLAY, 0,
+                         GfParmGetNum(hparmScreen, GFSCR_SECT_INTESTPROPS, GFSCR_ATT_STARTUPDISPLAY, 0, 0));
+            GfParmSetStr(hparmScreen, GFSCR_SECT_VALIDPROPS, GFSCR_ATT_VDETECT,
+                         GfParmGetStr(hparmScreen, GFSCR_SECT_INTESTPROPS, GFSCR_ATT_VDETECT, GFSCR_VAL_VDETECT_AUTO));
+            GfParmSetNum(hparmScreen, GFSCR_SECT_VALIDPROPS, GFSCR_ATT_MAXREFRESH, 0,
+                         GfParmGetNum(hparmScreen, GFSCR_SECT_INTESTPROPS, GFSCR_ATT_MAXREFRESH, 0, 50));
+            const  char* pszVInitMode =
+                GfParmGetStr(hparmScreen, GFSCR_SECT_INTESTPROPS, GFSCR_ATT_VINIT,
+                             GFSCR_VAL_VINIT_COMPATIBLE);
+            GfParmSetStr(hparmScreen, GFSCR_SECT_VALIDPROPS, GFSCR_ATT_VINIT, pszVInitMode);
+            GfParmSetStr(hparmScreen, GFSCR_SECT_VALIDPROPS, GFSCR_ATT_FSCR,
+                         GfParmGetStr(hparmScreen, GFSCR_SECT_INTESTPROPS, GFSCR_ATT_FSCR, GFSCR_VAL_NO));
+            // Store OpenGL settings if best video init mode selected
+            // (because loadSelection can changed them).
+            if (std::string(pszVInitMode) == GFSCR_VAL_VINIT_BEST)
+                GfglFeatures::self().storeSelection(hparmScreen);
+        }
+        else if (std::string(GfParmGetStr(hparmScreen, GFSCR_SECT_INTESTPROPS, GFSCR_ATT_TESTSTATE,
+                                          GFSCR_VAL_INPROGRESS)) == GFSCR_VAL_FAILED)
+        {
+            GfLogInfo("Canceling new screen specs, back to old ones (test failed).\n");
+        }
+
+
+        if (std::string(GfParmGetStr(hparmScreen, GFSCR_SECT_INTESTPROPS, GFSCR_ATT_TESTSTATE,
+                                     GFSCR_VAL_INPROGRESS)) != GFSCR_VAL_TODO)
+        {
+            // Remove the 'in-test' section.
+            GfParmRemoveSection(hparmScreen, GFSCR_SECT_INTESTPROPS);
+
+            // Write the screen config file to disk.
+            GfParmWriteFile(NULL, hparmScreen, "Screen");
+        }
+        else
+        {
+            GfLogInfo("New screen specs will be tested when restarting.\n");
+        }
+    }
+
+    // Release screen config params file.
+    GfParmReleaseHandle(hparmScreen);
+}
+
 bool GfScrInitSDL2(int nWinWidth, int nWinHeight, int nFullScreen)
 {
     // Prepare video mode.
@@ -828,6 +900,12 @@ bool GfScrInitSDL2(int nWinWidth, int nWinHeight, int nFullScreen)
     // Setup the event loop about the new display.
     GfuiApp().eventLoop().setReshapeCB(gfScrReshapeViewport);
     GfuiApp().eventLoop().postRedisplay();
+
+    // On KMSDRM the size is one of the display's own modes: it is good once the
+    // screen is up. Waiting for a normal exit, as on a desktop, would lose the
+    // player's choice whenever the console is switched off at the plug.
+    if (gfScrIsKmsdrm())
+        gfScrEndSpecsTest();
     return true;
 }
 bool GfScrInit(int nWinWidth, int nWinHeight, int nFullScreen)
@@ -869,67 +947,7 @@ void GfScrShutdown(void)
     // Shutdown SDL video sub-system.
     SDL_QuitSubSystem(SDL_INIT_VIDEO | SDL_INIT_AUDIO);
 
-    // If there's an 'in-test' screen properties section in the config file,
-    // * if the test state is 'to do', do nothing (will be taken care of in next GfScrInit),
-    // * if the test state is 'in progress', validate the new screen properties,
-    // * if the test state is 'failed', revert to the validated screen properties.
-    void* hparmScreen = GfParmReadFileLocal(GFSCR_CONF_FILE, GFPARM_RMODE_STD);
-
-    if (GfParmExistsSection(hparmScreen, GFSCR_SECT_INTESTPROPS))
-    {
-        if (std::string(GfParmGetStr(hparmScreen, GFSCR_SECT_INTESTPROPS, GFSCR_ATT_TESTSTATE,
-                                     GFSCR_VAL_INPROGRESS)) == GFSCR_VAL_INPROGRESS)
-        {
-            GfLogInfo("Validating new screen specs (test was successful).\n");
-
-            // Copy the 'in test' props to the 'validated' ones.
-            GfParmSetNum(hparmScreen, GFSCR_SECT_VALIDPROPS, GFSCR_ATT_WIN_X, 0,
-                         GfParmGetNum(hparmScreen, GFSCR_SECT_INTESTPROPS, GFSCR_ATT_WIN_X, 0, 800));
-            GfParmSetNum(hparmScreen, GFSCR_SECT_VALIDPROPS, GFSCR_ATT_WIN_Y, 0,
-                         GfParmGetNum(hparmScreen, GFSCR_SECT_INTESTPROPS, GFSCR_ATT_WIN_Y, 0, 600));
-            GfParmSetNum(hparmScreen, GFSCR_SECT_VALIDPROPS, GFSCR_ATT_BPP, 0,
-                         GfParmGetNum(hparmScreen, GFSCR_SECT_INTESTPROPS, GFSCR_ATT_BPP, 0, 32));
-            GfParmSetNum(hparmScreen, GFSCR_SECT_VALIDPROPS, GFSCR_ATT_STARTUPDISPLAY, 0,
-                         GfParmGetNum(hparmScreen, GFSCR_SECT_INTESTPROPS, GFSCR_ATT_STARTUPDISPLAY, 0, 0));
-            GfParmSetStr(hparmScreen, GFSCR_SECT_VALIDPROPS, GFSCR_ATT_VDETECT,
-                         GfParmGetStr(hparmScreen, GFSCR_SECT_INTESTPROPS, GFSCR_ATT_VDETECT, GFSCR_VAL_VDETECT_AUTO));
-            GfParmSetNum(hparmScreen, GFSCR_SECT_VALIDPROPS, GFSCR_ATT_MAXREFRESH, 0,
-                         GfParmGetNum(hparmScreen, GFSCR_SECT_INTESTPROPS, GFSCR_ATT_MAXREFRESH, 0, 50));
-            const  char* pszVInitMode =
-                GfParmGetStr(hparmScreen, GFSCR_SECT_INTESTPROPS, GFSCR_ATT_VINIT,
-                             GFSCR_VAL_VINIT_COMPATIBLE);
-            GfParmSetStr(hparmScreen, GFSCR_SECT_VALIDPROPS, GFSCR_ATT_VINIT, pszVInitMode);
-            GfParmSetStr(hparmScreen, GFSCR_SECT_VALIDPROPS, GFSCR_ATT_FSCR,
-                         GfParmGetStr(hparmScreen, GFSCR_SECT_INTESTPROPS, GFSCR_ATT_FSCR, GFSCR_VAL_NO));
-            // Store OpenGL settings if best video init mode selected
-            // (because loadSelection can changed them).
-            if (std::string(pszVInitMode) == GFSCR_VAL_VINIT_BEST)
-                GfglFeatures::self().storeSelection(hparmScreen);
-        }
-        else if (std::string(GfParmGetStr(hparmScreen, GFSCR_SECT_INTESTPROPS, GFSCR_ATT_TESTSTATE,
-                                          GFSCR_VAL_INPROGRESS)) == GFSCR_VAL_FAILED)
-        {
-            GfLogInfo("Canceling new screen specs, back to old ones (test failed).\n");
-        }
-
-
-        if (std::string(GfParmGetStr(hparmScreen, GFSCR_SECT_INTESTPROPS, GFSCR_ATT_TESTSTATE,
-                                     GFSCR_VAL_INPROGRESS)) != GFSCR_VAL_TODO)
-        {
-            // Remove the 'in-test' section.
-            GfParmRemoveSection(hparmScreen, GFSCR_SECT_INTESTPROPS);
-
-            // Write the screen config file to disk.
-            GfParmWriteFile(NULL, hparmScreen, "Screen");
-        }
-        else
-        {
-            GfLogInfo("New screen specs will be tested when restarting.\n");
-        }
-    }
-
-    // Release screen config params file.
-    GfParmReleaseHandle(hparmScreen);
+    gfScrEndSpecsTest();
 }
 
 

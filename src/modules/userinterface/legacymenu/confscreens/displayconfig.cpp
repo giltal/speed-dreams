@@ -166,7 +166,9 @@ void DisplayMenu::onAccept(void *pDisplayMenu)
 	// Save some settings to graph.xml
 	pMenu->storeGraphicSettings();
 
-	if (pMenu->_eDisplayMode != eResizable)
+	// (Full screen only: nothing to test, so nothing to store, if nothing changed.)
+	if (pMenu->_eDisplayMode != eResizable
+		&& (!GfScrIsFullScreenOnly() || pMenu->restartNeeded()))
 	{
 		// Save some settings to screen.xml
 		pMenu->storeSettings();
@@ -217,6 +219,8 @@ void DisplayMenu::updateControls()
 
 	int nControlId = getDynamicControlId("DisplayModeCombo");
 	GfuiComboboxSetSelectedIndex(getMenuHandle(), nControlId, _eDisplayMode);
+	if (GfScrIsFullScreenOnly())
+		GfuiEnable(getMenuHandle(), nControlId, GFUI_DISABLE);
 
 	if(_eDisplayMode == eResizable)
 	{
@@ -284,6 +288,16 @@ void DisplayMenu::loadSettings()
 	_nOriginalScreenWidth =_nScreenWidth = (int)GfParmGetNum(hScrConfParams, pszScrPropSec, GFSCR_ATT_WIN_X, NULL, 800);
 	_nOriginalScreenHeight = _nScreenHeight = (int)GfParmGetNum(hScrConfParams, pszScrPropSec, GFSCR_ATT_WIN_Y, NULL, 600);
 
+	// The console (KMSDRM): always full screen, and the size in use may be the
+	// default one instead of the configured one.
+	if (GfScrIsFullScreenOnly())
+	{
+		int vw, vh;
+		_eOriginalDisplayMode = _eDisplayMode = eFullScreen;
+		GfScrGetSize(&_nScreenWidth, &_nScreenHeight, &vw, &vh);
+		_nOriginalScreenWidth = _nScreenWidth;
+		_nOriginalScreenHeight = _nScreenHeight;
+	}
 
 	_nOriginalMenuDisplay = _nMenuDisplay = (int)GfParmGetNum(hScrConfParams, pszScrPropSec, GFSCR_ATT_STARTUPDISPLAY, NULL, 0);
 	if(_nMenuDisplay >= _nAttachedDisplays)
@@ -452,10 +466,14 @@ void DisplayMenu::resetScreenSizes()
 	if (_eDisplayMode == eFullScreen)
 	{
 		_vScreenSizes = GfScrGetSupportedSizes(_nMenuDisplay);
+		// (The console keeps the size loadSettings found and the chosen rate.)
+		if (!GfScrIsFullScreenOnly())
+		{
 		tScreenSize _currSize = GfScrGetCurrentDisplaySize( _nMenuDisplay);
 		_nScreenWidth = _currSize.width;
 		_nScreenHeight = _currSize.height;
 		_nMaxRefreshRate = _currSize.refresh_rate;
+		}
 	}
 	else
 	{
