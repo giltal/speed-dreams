@@ -308,7 +308,8 @@ void DisplayMenu::loadSettings()
 
 	// Max. refresh rate (Hz).
 	_nMaxRefreshRate = _nOriginalMaxRefreshRate =
-		(int)GfParmGetNum(hScrConfParams, pszScrPropSec, GFSCR_ATT_MAXREFRESH, NULL, 50);
+		(int)GfParmGetNum(hScrConfParams, pszScrPropSec, GFSCR_ATT_MAXREFRESH, NULL,
+						  GfScrGetDefaultMaxRefresh());
 
 	// Release screen config params file.
 	GfParmReleaseHandle(hScrConfParams);
@@ -603,7 +604,7 @@ DisplayMenu::DisplayMenu()
 	_nOriginalScreenHeight = 600;
 	_nOriginalMenuDisplay = 0;
 	_eOriginalDisplayMode = eWindowed;
-	_nMaxRefreshRate = 50;
+	_nMaxRefreshRate = GfScrGetDefaultMaxRefresh();
 }
 
 bool DisplayMenu::initialize(void *pPreviousMenu)

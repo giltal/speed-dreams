@@ -57,6 +57,16 @@ bool GfScrIsFullScreenOnly()
     return gfScrIsKmsdrm();
 }
 
+// The frame rate limit when screen.xml has none. RACESIM_MAX_FPS=<n>: another
+// default. On a 60 Hz display a GPU a little too slow for a steady 50 FPS
+// alternates 20 and 30 ms frames (3 refreshes for 2 frames): 40 FPS.
+double GfScrGetDefaultMaxRefresh()
+{
+    const char* pszRate = getenv("RACESIM_MAX_FPS");
+    const int nRate = pszRate ? atoi(pszRate) : 0;
+    return nRate >= 10 ? nRate : 50;
+}
+
 // The display's bounds. On KMSDRM SDL_GetDisplayBounds has the size of the
 // mode the window was created with, not the desktop's: comparing with it made
 // every size but the desktop's come up in the desktop's mode.
@@ -487,7 +497,8 @@ static void gfScrEndSpecsTest()
             GfParmSetStr(hparmScreen, GFSCR_SECT_VALIDPROPS, GFSCR_ATT_VDETECT,
                          GfParmGetStr(hparmScreen, GFSCR_SECT_INTESTPROPS, GFSCR_ATT_VDETECT, GFSCR_VAL_VDETECT_AUTO));
             GfParmSetNum(hparmScreen, GFSCR_SECT_VALIDPROPS, GFSCR_ATT_MAXREFRESH, 0,
-                         GfParmGetNum(hparmScreen, GFSCR_SECT_INTESTPROPS, GFSCR_ATT_MAXREFRESH, 0, 50));
+                         GfParmGetNum(hparmScreen, GFSCR_SECT_INTESTPROPS, GFSCR_ATT_MAXREFRESH, 0,
+                                      GfScrGetDefaultMaxRefresh()));
             const  char* pszVInitMode =
                 GfParmGetStr(hparmScreen, GFSCR_SECT_INTESTPROPS, GFSCR_ATT_VINIT,
                              GFSCR_VAL_VINIT_COMPATIBLE);
@@ -607,7 +618,8 @@ bool GfScrInitSDL2(int nWinWidth, int nWinHeight, int nFullScreen)
         GfScrStartDisplayId = 0;
     }
 
-    double maxRefreshRate = GfParmGetNum(hparmScreen, pszScrPropSec, GFSCR_ATT_MAXREFRESH, NULL, 50);
+    double maxRefreshRate = GfParmGetNum(hparmScreen, pszScrPropSec, GFSCR_ATT_MAXREFRESH, NULL,
+                                         GfScrGetDefaultMaxRefresh());
 
     GfuiApp().eventLoop().setMaxRefreshRate(maxRefreshRate);
 
@@ -1384,7 +1396,7 @@ bool GfScrInitSDL2()
         GfuiApp().eventLoop().setReshapeCB(gfScrReshapeViewport);
         GfuiApp().eventLoop().postRedisplay();
 
-        double maxRefreshRate = 50;
+        double maxRefreshRate = GfScrGetDefaultMaxRefresh();
         void* hparmScreen =
             GfParmReadFileLocal(GFSCR_CONF_FILE, GFPARM_RMODE_STD | GFPARM_RMODE_CREAT);
 
